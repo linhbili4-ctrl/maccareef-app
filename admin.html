@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MaccaReef Admin - Quản trị hệ sinh thái</title>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="./firebase-config.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    :root { --bg:#0b1120; --card:#1e293b; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --accent:#0ea5e9; --green:#10b981; --orange:#f59e0b; --red:#ef4444; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 16px; }
+    .hidden { display: none !important; }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    .topbar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:var(--card); border:1px solid var(--border); padding:14px 18px; border-radius:14px; margin-bottom:16px; }
+    .kpis { display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:12px; margin-bottom:16px; }
+    .kpi { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; }
+    .kpi-lbl { font-size:12px; color:var(--muted); }
+    .kpi-val { font-size:28px; font-weight:800; margin-top:4px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:16px; }
+    .tabs { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+    .tab-btn { padding:9px 16px; border-radius:9px; border:1px solid var(--border); background:#0f172a; color:var(--muted); font-weight:700; cursor:pointer; }
+    .tab-btn.active { background:var(--accent); color:white; border-color:var(--accent); }
+    .btn { padding:8px 13px; border:none; border-radius:8px; color:white; font-weight:700; font-size:12px; cursor:pointer; text-decoration:none; display:inline-block; }
+    .btn-blue { background:var(--accent); } .btn-green { background:var(--green); } .btn-orange { background:var(--orange); } .btn-red { background:var(--red); } .btn-gray { background:#475569; }
+    input, select { padding:9px 10px; background:#0f172a; color:white; border:1px solid var(--border); border-radius:8px; font-size:13px; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th, td { padding:10px 8px; border-bottom:1px solid var(--border); text-align:left; vertical-align:middle; }
+    th { color:#38bdf8; background:#0f172a; font-size:12px; }
+    .table-wrap { overflow-x:auto; }
+    .badge { display:inline-block; padding:3px 9px; border-radius:16px; font-size:11px; font-weight:700; }
+    .b-on { background:rgba(16,185,129,0.18); color:#34d399; }
+    .b-off { background:rgba(148,163,184,0.15); color:#94a3b8; }
+    .b-lock { background:rgba(239,68,68,0.2); color:#fca5a5; }
+    .actions { display:flex; gap:5px; flex-wrap:wrap; }
+    .qr-sticker { background:white; color:#0f172a; padding:18px; border-radius:12px; width:290px; text-align:center; margin:14px auto; border:2px dashed #334155; }
+    .qr-sticker #qr_box { display:flex; justify-content:center; margin:10px 0; }
+    @media print {
+      body * { visibility: hidden; }
+      #print_area, #print_area * { visibility: visible; }
+      #print_area { position: fixed; left: 0; top: 0; border: 1px solid #000; }
+    }
+  </style>
+</head>
+<body>
+  <div id="admin_auth" class="wrap" style="max-width:420px; margin-top:40px;">
+    <div class="card" style="text-align:center;">
+      <h2 style="color:#38bdf8; margin:0 0 6px 0;">🛠️ MACCAREEF ADMIN</h2>
+      <p style="font-size:12px; color:#94a3b8; margin:0 0 16px 0;">Đăng nhập bằng tài khoản Quản trị viên hệ sinh thái</p>
+      <input type="email" id="a_email" placeholder="Email Admin" style="width:100%; margin-bottom:10px;">
+      <input type="password" id="a_pass" placeholder="Mật khẩu" style="width:100%; margin-bottom:12px;">
+      <div id="a_err" style="color:#fca5a5; font-size:12px; margin-bottom:10px;"></div>
+      <button class="btn btn-blue" style="width:100%; padding:11px;" onclick="adminLogin()">ĐĂNG NHẬP ADMIN</button>
+    </div>
+  </div>
+
+  <div id="admin_panel" class="wrap hidden">
+    <div class="topbar">
+      <div>
+        <div style="font-size:18px; font-weight:800; color:#38bdf8;">🛠️ MACCAREEF ECOSYSTEM ADMIN</div>
+        <div style="font-size:12px; color:#94a3b8;" id="admin_who">...</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <a href="./index.html" class="btn btn-gray">📱 App Khách hàng</a>
+        <button class="btn btn-red" onclick="auth.signOut()">Đăng xuất</button>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="kpi-lbl">Tổng số máy đã xuất xưởng</div><div class="kpi-val" id="k_total" style="color:#38bdf8;">0</div></div>
+      <div class="kpi"><div class="kpi-lbl">Đang Online Cloud</div><div class="kpi-val" id="k_online" style="color:#34d399;">0</div></div>
+      <div class="kpi"><div class="kpi-lbl">Đang Offline</div><div class="kpi-val" id="k_offline" style="color:#94a3b8;">0</div></div>
+      <div class="kpi"><div class="kpi-lbl">Đang khóa bảo hành</div><div class="kpi-val" id="k_locked" style="color:#f87171;">0</div></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showAdminTab('t_devices', this)">📡 Quản lý toàn bộ máy</button>
+      <button class="tab-btn" onclick="showAdminTab('t_ota', this)">🚀 Firmware & Cloud OTA</button>
+      <button class="tab-btn" onclick="showAdminTab('t_qr', this)">🏷️ Tạo & In tem QR xuất xưởng</button>
+    </div>
+
+    <!-- TAB 1: DEVICES -->
+    <div id="t_devices" class="card">
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+        <input type="text" id="search_box" placeholder="Tìm theo Mã máy (MAC_...), Email khách, Model..." oninput="renderDeviceTable()" style="flex:1; min-width:220px;">
+        <select id="filter_status" onchange="renderDeviceTable()">
+          <option value="all">Tất cả trạng thái</option>
+          <option value="online">Chỉ máy Online</option>
+          <option value="offline">Chỉ máy Offline</option>
+          <option value="locked">Đang khóa bảo hành</option>
+          <option value="unclaimed">Chưa ghép khách hàng</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã Máy / Model</th>
+              <th>Trạng thái</th>
+              <th>Khách hàng sở hữu</th>
+              <th>Chỉ số gần nhất</th>
+              <th>FW / Mạng</th>
+              <th>Thao tác quản trị</th>
+            </tr>
+          </thead>
+          <tbody id="dev_tbody"><tr><td colspan="6">Đang tải...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 2: FIRMWARE OTA -->
+    <div id="t_ota" class="card hidden">
+      <h3 style="margin-top:0; color:#38bdf8;">🚀 Phát hành phiên bản Firmware Cloud OTA</h3>
+      <p style="font-size:12px; color:#94a3b8;">Tải file <code>.bin</code> lên GitHub Releases hoặc GitHub Pages (HTTPS), sau đó dán đường dẫn trực tiếp vào đây. Toàn bộ máy cùng dòng sẽ nhận thông báo cập nhật ngay trên App khách hàng, hoặc bạn có thể bấm nút <b>OTA</b> để ép cập nhật từ xa.</p>
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-bottom:12px;">
+        <div>
+          <label style="font-size:12px; display:block; margin-bottom:4px;">Dòng máy (Model):</label>
+          <select id="fw_model" style="width:100%;" onchange="loadModelFw()">
+            <option value="AUTO_DKH_S3">AUTO_DKH_S3 (Máy đo dKH)</option>
+            <option value="AUTO_3IN1_CAMGKH">AUTO_3IN1_CAMGKH (Máy 3 trong 1)</option>
+            <option value="AUTO_NO3_PO4">AUTO_NO3_PO4 (Đo quang học)</option>
+            <option value="AUTO_DOSE_4CH">AUTO_DOSE_4CH (Bơm châm 4 kênh)</option>
+            <option value="AUTO_ROLLER_S3">AUTO_ROLLER_S3 (Lọc cuộn tự động)</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:12px; display:block; margin-bottom:4px;">Số phiên bản mới:</label>
+          <input type="text" id="fw_ver" placeholder="VD: 1.0.1" style="width:100%;">
+        </div>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="font-size:12px; display:block; margin-bottom:4px;">Link tải trực tiếp file .bin (HTTPS):</label>
+        <input type="url" id="fw_url" placeholder="https://username.github.io/firmware/Auto_dKH_S3_v1.0.1.bin" style="width:100%;">
+      </div>
+      <div style="margin-bottom:12px;">
+        <label style="font-size:12px; display:block; margin-bottom:4px;">Ghi chú cập nhật (Changelog):</label>
+        <input type="text" id="fw_note" placeholder="VD: Tối ưu tốc độ phản hồi 4G và chống nhiễu cảm biến" style="width:100%;">
+      </div>
+      <button class="btn btn-green" onclick="saveFirmwareRelease()">💾 LƯU & PHÁT HÀNH FIRMWARE</button>
+    </div>
+
+    <!-- TAB 3: QR LABEL -->
+    <div id="t_qr" class="card hidden">
+      <h3 style="margin-top:0; color:#38bdf8;">🏷️ Tạo & In tem QR dán vỏ máy xuất xưởng</h3>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+        <div style="flex:1; min-width:200px;">
+          <label style="font-size:12px; display:block; margin-bottom:4px;">Mã máy (Device ID):</label>
+          <input type="text" id="qr_dev_id" placeholder="VD: MAC_A1B2C3D4E5F6" style="width:100%; font-family:monospace; text-transform:uppercase;">
+        </div>
+        <div>
+          <label style="font-size:12px; display:block; margin-bottom:4px;">Dòng máy:</label>
+          <input type="text" id="qr_model" value="AUTO_DKH_S3">
+        </div>
+        <button class="btn btn-blue" onclick="generateQrSticker()">Tạo tem QR</button>
+        <button class="btn btn-green" onclick="window.print()">🖨️ In tem ngay</button>
+      </div>
+      <div id="print_area" class="qr-sticker">
+        <div style="font-weight:900; font-size:15px; letter-spacing:0.5px;">MACCAREEF CLOUD</div>
+        <div id="st_model" style="font-size:11px; color:#475569;">AUTO_DKH_S3</div>
+        <div id="qr_box"></div>
+        <div id="st_id" style="font-family:monospace; font-weight:800; font-size:13px;">MAC_XXXXXXXXXXXX</div>
+        <div id="st_ap" style="font-size:10px; color:#334155; margin-top:4px;">Wi-Fi cài lần đầu: MaccaReef_dKH_XXXX | MK: 12345678</div>
+        <div style="font-size:10px; color:#64748b; margin-top:3px;">Mở App MaccaReef Cloud &rarr; Quét mã QR để kích hoạt</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let allDevices = {};
+    let allFirmware = {};
+
+    function adminLogin() {
+      const e = document.getElementById('a_email').value.trim();
+      const p = document.getElementById('a_pass').value;
+      document.getElementById('a_err').innerText = '';
+      auth.signInWithEmailAndPassword(e, p).catch(err => {
+        document.getElementById('a_err').innerText = 'Lỗi: ' + err.message;
+      });
+    }
+
+    function showAdminTab(id, btn) {
+      ['t_devices', 't_ota', 't_qr'].forEach(t => document.getElementById(t).classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.remove('hidden');
+      btn.classList.add('active');
+    }
+
+    function isOnline(lastSeen) {
+      if (!lastSeen) return false;
+      return Math.abs(Math.floor(Date.now() / 1000) - lastSeen) <= 45;
+    }
+
+    auth.onAuthStateChanged(async (user) => {
+      if (!user) {
+        document.getElementById('admin_auth').classList.remove('hidden');
+        document.getElementById('admin_panel').classList.add('hidden');
+        return;
+      }
+      const snap = await db.ref('admins/' + user.uid).once('value').catch(() => null);
+      if (!snap || snap.val() !== true) {
+        document.getElementById('a_err').innerText = 'Tài khoản này không có quyền Quản trị viên (admins)!';
+        auth.signOut();
+        return;
+      }
+      document.getElementById('admin_auth').classList.add('hidden');
+      document.getElementById('admin_panel').classList.remove('hidden');
+      document.getElementById('admin_who').innerText = 'Admin: ' + user.email;
+
+      db.ref('devices').on('value', s => {
+        allDevices = s.val() || {};
+        renderDeviceTable();
+      });
+      db.ref('firmware').on('value', s => {
+        allFirmware = s.val() || {};
+        loadModelFw();
+      });
+    });
+
+    function renderDeviceTable() {
+      const q = (document.getElementById('search_box').value || '').toLowerCase();
+      const filter = document.getElementById('filter_status').value;
+      const ids = Object.keys(allDevices);
+      let total = ids.length, online = 0, locked = 0;
+
+      const rows = [];
+      ids.forEach(id => {
+        const d = allDevices[id] || {};
+        const info = d.info || {};
+        const tel = d.telemetry || {};
+        const on = isOnline(info.last_seen);
+        const isLocked = (info.active === false);
+        if (on) online++;
+        if (isLocked) locked++;
+
+        if (filter === 'online' && !on) return;
+        if (filter === 'offline' && on) return;
+        if (filter === 'locked' && !isLocked) return;
+        if (filter === 'unclaimed' && info.owner_uid) return;
+
+        const hay = (id + ' ' + (info.model || '') + ' ' + (info.owner_email || '')).toLowerCase();
+        if (q && !hay.includes(q)) return;
+
+        const stHtml = isLocked
+          ? '<span class="badge b-lock">🔒 Đang khóa</span>'
+          : (on ? '<span class="badge b-on">● Online</span>' : '<span class="badge b-off">○ Offline</span>');
+
+        const dkhStr = (typeof tel.dkh === 'number' && tel.dkh >= 0) ? `<b>${tel.dkh.toFixed(2)} dKH</b>` : '---';
+        const ownerStr = info.owner_email ? `<div>${info.owner_email}</div><div style="font-size:10px;color:#64748b;">${info.owner_uid || ''}</div>` : '<span style="color:#94a3b8;">Chưa ghép khách</span>';
+
+        rows.push(`<tr>
+          <td><b style="font-family:monospace; color:#38bdf8;">${id}</b><div style="font-size:11px; color:#94a3b8;">${info.model || 'AUTO_DKH_S3'}</div></td>
+          <td>${stHtml}<div style="font-size:11px; color:#94a3b8; margin-top:3px;">${tel.status || ''}</div></td>
+          <td>${ownerStr}</td>
+          <td>${dkhStr}<div style="font-size:11px; color:#94a3b8;">R:${(tel.reagent_rem||0).toFixed(0)}ml | KH:${(tel.dkh_rem||0).toFixed(0)}ml</div></td>
+          <td><b>v${info.fw_version || '?'}</b><div style="font-size:11px; color:#94a3b8;">${info.ip || '-'} (${info.rssi || '-'}dBm)</div></td>
+          <td>
+            <div class="actions">
+              <a class="btn btn-blue" target="_blank" href="./index.html?adminDevice=${encodeURIComponent(id)}">🎛 Điều khiển</a>
+              <button class="btn ${isLocked ? 'btn-green' : 'btn-red'}" onclick="toggleLock('${id}', ${!isLocked})">${isLocked ? '🔓 Mở khóa' : '🔒 Khóa máy'}</button>
+              <button class="btn btn-orange" onclick="pushOtaToDevice('${id}', '${info.model || 'AUTO_DKH_S3'}')">⬆️ OTA</button>
+              <button class="btn btn-gray" onclick="openQrFor('${id}', '${info.model || 'AUTO_DKH_S3'}')">🏷️ QR</button>
+              ${info.owner_uid ? `<button class="btn btn-gray" onclick="forceUnlink('${id}', '${info.owner_uid}')">Gỡ chủ</button>` : ''}
+            </div>
+          </td>
+        </tr>`);
+      });
+
+      document.getElementById('k_total').innerText = total;
+      document.getElementById('k_online').innerText = online;
+      document.getElementById('k_offline').innerText = total - online;
+      document.getElementById('k_locked').innerText = locked;
+      document.getElementById('dev_tbody').innerHTML = rows.length ? rows.join('') : '<tr><td colspan="6" style="text-align:center; color:#94a3b8;">Chưa có thiết bị nào khớp bộ lọc</td></tr>';
+    }
+
+    function toggleLock(id, lockNow) {
+      const msg = lockNow ? `Khóa bảo hành máy ${id}? Máy sẽ ngưng tự đo & châm.` : `Mở khóa cho máy ${id} hoạt động lại?`;
+      if (!confirm(msg)) return;
+      db.ref(`devices/${id}/info/active`).set(!lockNow);
+    }
+
+    async function forceUnlink(id, ownerUid) {
+      if (!confirm(`Gỡ quyền sở hữu của khách cũ trên máy ${id} để ghép cho khách mới?`)) return;
+      await db.ref(`devices/${id}/info/owner_uid`).set('');
+      await db.ref(`devices/${id}/info/owner_email`).set('');
+      if (ownerUid) await db.ref(`users/${ownerUid}/devices/${id}`).remove();
+    }
+
+    function pushOtaToDevice(id, model) {
+      const fw = allFirmware[model];
+      if (!fw || !fw.bin_url) {
+        alert(`Chưa cấu hình link file .bin cho dòng máy ${model}! Hãy sang tab "Firmware & Cloud OTA" nhập trước.`);
+        return;
+      }
+      if (!confirm(`Đẩy bản cập nhật v${fw.latest_version} xuống máy ${id}?`)) return;
+      db.ref(`devices/${id}/commands`).set({
+        action: 'OTA_UPDATE',
+        url: fw.bin_url,
+        cmd_id: String(Date.now())
+      }).then(() => alert('Đã gửi lệnh Cloud OTA thành công!'));
+    }
+
+    function loadModelFw() {
+      const m = document.getElementById('fw_model').value;
+      const fw = allFirmware[m] || {};
+      document.getElementById('fw_ver').value = fw.latest_version || '';
+      document.getElementById('fw_url').value = fw.bin_url || '';
+      document.getElementById('fw_note').value = fw.changelog || '';
+    }
+
+    function saveFirmwareRelease() {
+      const m = document.getElementById('fw_model').value;
+      const v = document.getElementById('fw_ver').value.trim();
+      const u = document.getElementById('fw_url').value.trim();
+      const n = document.getElementById('fw_note').value.trim();
+      if (!v || !u) return alert('Nhập đủ số phiên bản và link file .bin!');
+      db.ref('firmware/' + m).set({ latest_version: v, bin_url: u, changelog: n, updated_at: Date.now() })
+        .then(() => alert(`✅ Đã phát hành bản v${v} cho dòng máy ${m}!`));
+    }
+
+    function openQrFor(id, model) {
+      document.getElementById('qr_dev_id').value = id;
+      document.getElementById('qr_model').value = model;
+      showAdminTab('t_qr', document.querySelectorAll('.tab-btn')[2]);
+      generateQrSticker();
+    }
+
+    function generateQrSticker() {
+      const id = document.getElementById('qr_dev_id').value.trim().toUpperCase();
+      const model = document.getElementById('qr_model').value.trim() || 'AUTO_DKH_S3';
+      if (!id) return alert('Hãy nhập Mã máy trước!');
+      document.getElementById('st_id').innerText = id;
+      document.getElementById('st_model').innerText = model;
+      document.getElementById('st_ap').innerText = `Wi-Fi cài lần đầu: MaccaReef_dKH_${id.slice(-4)} | MK: 12345678`;
+      const box = document.getElementById('qr_box');
+      box.innerHTML = '';
+      new QRCode(box, { text: id, width: 170, height: 170, correctLevel: QRCode.CorrectLevel.M });
+    }
+  </script>
+</body>
+</html>

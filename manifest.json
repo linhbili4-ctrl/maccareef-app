@@ -1,0 +1,18 @@
+{
+  "name": "MaccaReef Cloud",
+  "short_name": "MaccaReef",
+  "description": "He sinh thai dieu khien thiet bi be ca bien thong minh qua 4G",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0ea5e9",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%230f172a'/%3E%3Ccircle cx='256' cy='256' r='175' fill='%230ea5e9' opacity='0.18'/%3E%3Cpath d='M256 96c-72 95-128 158-128 228a128 128 0 0 0 256 0c0-70-56-133-128-228z' fill='%2338bdf8'/%3E%3Ctext x='256' y='355' font-family='sans-serif' font-size='88' font-weight='bold' text-anchor='middle' fill='%230f172a'%3EMR%3C/text%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
