@@ -14,8 +14,12 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script src="./firebase-config.js"></script>
-  <!-- QR Scanner (HTML5 QRCode) -->
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <!-- He sinh thai da dong may: Them <script src="./models/ten_may.js"></script> khi ra dong may moi -->
+  <script src="./models/registry.js"></script>
+  <script src="./models/dkh.js"></script>
+  <script src="./models/carx.js"></script>
 
   <style>
     :root {
@@ -61,30 +65,22 @@
       border: 1px solid var(--border); border-radius: 8px; font-size: 14px;
     }
     input[type=range] { padding: 0; accent-color: var(--accent); }
-    .badge {
-      display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px;
-      border-radius: 20px; font-size: 11px; font-weight: 700;
-    }
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
     .badge-on { background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
     .badge-off { background: rgba(148,163,184,0.14); color: #94a3b8; border: 1px solid rgba(148,163,184,0.35); }
-    .badge-err { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); }
+    .model-pill { display:inline-block; padding:2px 7px; border-radius:6px; font-size:10px; font-weight:700; background:rgba(14,165,233,0.15); color:#38bdf8; margin-left:6px; }
     .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
     .dot-on { background: #10b981; box-shadow: 0 0 8px #10b981; }
     .dot-off { background: #64748b; }
 
-    /* Ecosystem device list */
-    .dev-card {
-      background: var(--card2); border: 1px solid var(--border); border-radius: 12px;
-      padding: 13px; margin: 10px 0; cursor: pointer; transition: border-color 0.2s, transform 0.1s;
-    }
+    .dev-card { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 13px; margin: 10px 0; cursor: pointer; transition: border-color 0.2s; }
     .dev-card:hover { border-color: var(--accent); }
     .dev-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
     .dev-title { font-size: 15px; font-weight: 700; color: #f8fafc; }
     .dev-sub { font-size: 11px; color: var(--muted); font-family: monospace; margin-top: 2px; }
     .dev-metrics { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(51,65,85,0.6); }
-    .dev-val { font-size: 24px; font-weight: 800; color: var(--accent2); }
+    .dev-val { font-size: 22px; font-weight: 800; color: var(--accent2); }
 
-    /* Control View */
     .dkh-val { font-size: 42px; font-weight: 800; color: var(--accent2); margin: 4px 0; }
     .section-title { font-size: 12px; font-weight: 700; color: var(--accent2); text-transform: uppercase; margin: 12px 0 6px 0; letter-spacing: 0.5px; }
     .row { display: flex; justify-content: space-between; align-items: center; background: rgba(15,23,42,0.65); padding: 10px; margin: 6px 0; border-radius: 9px; border: 1px solid var(--border); gap: 8px; }
@@ -114,48 +110,30 @@
     th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: center; }
     th { background: #0f172a; color: var(--accent2); }
     .scroll-table { max-height: 260px; overflow-y: auto; }
-    .emergency-bar {
-      position: fixed; bottom: 0; left: 0; right: 0; background: #dc2626; color: white;
-      padding: 13px; font-weight: 800; font-size: 14px; text-align: center; cursor: pointer;
-      z-index: 999; box-shadow: 0 -3px 12px rgba(0,0,0,0.45);
-    }
-    .toast {
-      position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
-      background: #0f172a; color: #38bdf8; border: 1px solid #0ea5e9;
-      padding: 9px 16px; border-radius: 24px; font-size: 13px; font-weight: 700;
-      z-index: 2000; box-shadow: 0 6px 20px rgba(0,0,0,0.5);
-    }
-    .modal-bg {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 1500;
-      display: flex; align-items: center; justify-content: center; padding: 16px;
-    }
+    .emergency-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #dc2626; color: white; padding: 13px; font-weight: 800; font-size: 14px; text-align: center; cursor: pointer; z-index: 999; box-shadow: 0 -3px 12px rgba(0,0,0,0.45); }
+    .toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #38bdf8; border: 1px solid #0ea5e9; padding: 9px 16px; border-radius: 24px; font-size: 13px; font-weight: 700; z-index: 2000; box-shadow: 0 6px 20px rgba(0,0,0,0.5); }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 1500; display: flex; align-items: center; justify-content: center; padding: 16px; }
     .modal-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; width: 100%; max-width: 420px; text-align: left; max-height: 90vh; overflow-y: auto; }
   </style>
 </head>
 <body>
   <div id="toast" class="toast hidden"></div>
 
-  <!-- 1. MAN HINH DANG NHAP / DANG KY -->
+  <!-- 1. DANG NHAP / DANG KY -->
   <div id="view_auth" class="container">
     <div class="card center" style="margin-top: 28px;">
       <div style="font-size: 36px; margin-bottom: 4px;">🌊</div>
       <h2 style="margin:0; color:#38bdf8;">MACCAREEF CLOUD</h2>
-      <p style="font-size:12px; color:#94a3b8; margin:4px 0 18px 0;">Hệ sinh thái điều khiển bể cá biển từ xa qua 4G</p>
-      <div class="form-group" style="text-align:left;">
-        <label>Email tài khoản</label>
-        <input type="email" id="auth_email" placeholder="khachhang@gmail.com">
-      </div>
-      <div class="form-group" style="text-align:left;">
-        <label>Mật khẩu (tối thiểu 6 ký tự)</label>
-        <input type="password" id="auth_pass" placeholder="••••••••">
-      </div>
+      <p style="font-size:12px; color:#94a3b8; margin:4px 0 18px 0;">Hệ sinh thái điều khiển bể cá biển đa thiết bị qua 4G</p>
+      <div class="form-group" style="text-align:left;"><label>Email tài khoản</label><input type="email" id="auth_email" placeholder="khachhang@gmail.com"></div>
+      <div class="form-group" style="text-align:left;"><label>Mật khẩu (tối thiểu 6 ký tự)</label><input type="password" id="auth_pass" placeholder="••••••••"></div>
       <div id="auth_err" style="color:#fca5a5; font-size:12px; margin-bottom:8px; min-height:16px;"></div>
       <button class="btn btn-primary" onclick="doLogin()">🔐 ĐĂNG NHẬP</button>
       <button class="btn btn-ghost" onclick="doRegister()">✨ TẠO TÀI KHOẢN KHÁCH HÀNG MỚI</button>
     </div>
   </div>
 
-  <!-- 2. MAN HINH HE SINH THAI (DANH SACH MAY CUA KHACH) -->
+  <!-- 2. HE SINH THAI DA THIET BI -->
   <div id="view_home" class="hidden">
     <div class="topbar">
       <div class="brand">🌊 MACCAREEF CLOUD <small id="user_email_lbl">...</small></div>
@@ -167,7 +145,7 @@
 
     <div class="container">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-        <span class="section-title" style="margin:0;">📱 THIẾT BỊ TRONG BỂ CỦA BẠN</span>
+        <span class="section-title" style="margin:0;">📱 HỆ SINH THÁI BỂ CỦA BẠN</span>
         <button class="btn btn-primary btn-sm" onclick="openAddModal()">+ Thêm máy (QR)</button>
       </div>
 
@@ -176,19 +154,19 @@
       </div>
 
       <div class="card" style="font-size:12px; color:#94a3b8; line-height:1.5;">
-        <b style="color:#38bdf8;">💡 Mẹo cài thành App như trên App Store / CH Play:</b><br>
-        • <b>iPhone (Safari):</b> Bấm nút Chia sẻ (ô vuông có mũi tên lên) &rarr; chọn <b>Thêm vào MH chính</b>.<br>
-        • <b>Android (Chrome):</b> Bấm dấu 3 chấm góc trên &rarr; chọn <b>Cài đặt ứng dụng / Thêm vào màn hình chính</b>.
+        <b style="color:#38bdf8;">💡 Mẹo cài thành App ngoài màn hình chính:</b><br>
+        • <b>iPhone (Safari):</b> Bấm Chia sẻ &rarr; <b>Thêm vào MH chính</b>.<br>
+        • <b>Android (Chrome):</b> Bấm dấu 3 chấm &rarr; <b>Cài đặt ứng dụng</b>.
       </div>
     </div>
   </div>
 
-  <!-- 3. MAN HINH DIEU KHIEN CHI TIET MAY AUTO dKH S3 (4G REALTIME) -->
+  <!-- 3. VO DIEU KHIEN DONG (TU NAP GIAO DIEN THEO DONG MAY) -->
   <div id="view_device" class="hidden">
     <div class="topbar">
       <button class="btn btn-ghost btn-sm" onclick="backToHome()">&larr; Hệ sinh thái</button>
       <div style="text-align:center;">
-        <div id="ctrl_dev_name" style="font-size:14px; font-weight:800; color:#f8fafc;">Auto dKH S3</div>
+        <div id="ctrl_dev_name" style="font-size:14px; font-weight:800; color:#f8fafc;">Thiết bị</div>
         <div id="ctrl_dev_id" style="font-size:10px; color:#94a3b8; font-family:monospace;">MAC_...</div>
       </div>
       <span id="ctrl_online_badge" class="badge badge-off"><span class="dot dot-off"></span> Offline</span>
@@ -210,252 +188,17 @@
 
       <div id="err_banner" class="alert-banner hidden">
         ⚠️ HỆ THỐNG ĐANG KHÓA DO LỖI HOẶC DỪNG KHẨN CẤP!<br>
-        <button class="btn btn-red btn-sm" style="margin-top:8px;" onclick="sendCloudCmd({action:'RESET_ERR'})">🔄 Khôi phục & Mở khóa</button>
+        <button class="btn btn-red btn-sm" style="margin-top:8px;" onclick="sendCloudCmd({action:'RESET_ERR'}, 'Đã gửi lệnh mở khóa lỗi')">🔄 Khôi phục & Mở khóa</button>
       </div>
 
-      <div class="card center">
-        <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:#94a3b8; margin-bottom:6px;">
-          <span id="srvTime">🕰️ --:--</span>
-          <span id="ctrl_fw_rssi">FW --- | Wi-Fi ---</span>
-        </div>
-        <div id="status" class="badge badge-on" style="margin-bottom:6px;">Đang đồng bộ Cloud...</div>
-        <div style="font-size:13px; color:#94a3b8;">dKH (Độ kiềm thực tế)</div>
-        <div class="dkh-val" id="dkh">---</div>
-        <div style="font-size:12px; color:#94a3b8; margin-bottom:3px;">Thuốc thử điểm đổi màu: <b id="ratio_lbl" style="color:#38bdf8;">---</b> ml</div>
-        <div style="font-size:12px; margin-bottom:3px;">📊 Tổng châm kỳ gần nhất: <b id="dosed" style="color:#34d399;">0.0 ml</b> (<span id="split_lbl">0/0</span>)</div>
-        <div id="dash_verify_badge" style="font-size:11px; color:#34d399; margin-bottom:8px;">🛡️ Test nâng cao: BẬT</div>
-
-        <div class="ai-box">
-          <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px;">
-            <span style="color:#38bdf8; font-weight:bold;">🤖 Châm nền AI: <span id="ai_base_lbl" style="color:#34d399;">-- ml</span></span>
-            <span style="color:#94a3b8;">HS AI: <b id="ai_factor_lbl" style="color:#f59e0b;">1.00</b></span>
-          </div>
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:7px;">
-            <span style="font-size:11px; color:#cbd5e1;">Chỉnh tay liều duy trì (ml):</span>
-            <div style="display:flex; gap:6px; align-items:center;">
-              <input type="number" id="ai_base_quick" step="0.1" min="0" value="4.0" style="width:82px; text-align:center; padding:6px;">
-              <button class="btn-ctrl" style="background:#10b981;" onclick="saveBaseDoseQuick()">Lưu</button>
-            </div>
-          </div>
-        </div>
-
-        <button class="btn btn-primary" onclick="sendCloudCmd({action:'AUTO'}, 'Đã gửi lệnh chạy chu trình đo dKH qua 4G!')">⚡ CHẠY CHU TRÌNH ĐO dKH TỰ ĐỘNG</button>
-      </div>
-
-      <div class="tab-container">
-        <button class="tab-btn active" onclick="switchTab('tab_control', this)">⚙️ Control</button>
-        <button class="tab-btn" onclick="switchTab('tab_config', this)">🔧 Calib & Cài Đặt</button>
-        <button class="tab-btn" onclick="switchTab('tab_fluid', this)">🧪 Dung Tích</button>
-        <button class="tab-btn" onclick="switchTab('tab_history', this)">📜 Lịch Sử</button>
-        <button class="tab-btn" onclick="switchTab('tab_info', this)">ℹ️ Thiết Bị</button>
-      </div>
-
-      <!-- TAB 1: CONTROL -->
-      <div id="tab_control" class="tab-content active">
-        <div class="card">
-          <div class="section-title">CỤM TB6612 #1: BƠM NGOẠI VI 12V</div>
-          <div class="row">
-            <div style="font-size:13px; font-weight:700;">Hút Mẫu (12V):</div>
-            <div class="flex-manual">
-              <input type="number" id="sec_p1" value="5"> <span style="font-size:11px;">s</span>
-              <button class="btn-ctrl btn-on" onclick="runPumpManual(1,'FWD')">HÚT</button>
-              <button class="btn-ctrl btn-rev" onclick="runPumpManual(1,'REV')">XẢ</button>
-            </div>
-          </div>
-          <div class="row">
-            <div style="font-size:13px; font-weight:700;">Xả Thải (12V):</div>
-            <div class="flex-manual">
-              <input type="number" id="sec_p3" value="5"> <span style="font-size:11px;">s</span>
-              <button class="btn-ctrl btn-on" onclick="runPumpManual(3,'FWD')">HÚT XẢ</button>
-            </div>
-          </div>
-
-          <div class="section-title">KHUẤY TỪ 12V (MOSFET GPIO 38)</div>
-          <div class="row">
-            <div style="font-size:13px;">PWM: <b id="lbl_pwm_stir" style="color:#38bdf8;">140</b></div>
-            <div class="flex-manual">
-              <input type="range" id="pwm_stir" min="40" max="255" value="140" style="width:95px;" oninput="document.getElementById('lbl_pwm_stir').innerText=this.value">
-              <button class="btn-ctrl btn-on" onclick="sendCloudCmd({action:'STIR_ON', pwm: parseInt(document.getElementById('pwm_stir').value)}, 'Bật khuấy từ')">BẬT</button>
-              <button class="btn-ctrl btn-off" onclick="sendCloudCmd({action:'STIR_OFF'}, 'Tắt khuấy từ')">TẮT</button>
-            </div>
-          </div>
-
-          <div class="section-title">CỤM TB6612 #2: BƠM 3.3V PWM</div>
-          <div class="row" style="flex-direction:column; align-items:stretch;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-size:13px; font-weight:700;">Bơm Thuốc Thử KH:</span>
-              <div class="flex-manual">
-                <input type="number" id="sec_p2" value="5"> <span style="font-size:11px;">s</span>
-                <button class="btn-ctrl btn-on" onclick="runPumpManual(2,'FWD')">BƠM</button>
-                <button class="btn-ctrl btn-rev" onclick="runPumpManual(2,'REV')">LÙI</button>
-              </div>
-            </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:#94a3b8; margin-top:6px;">
-              <span>PWM Bơm 2: <b id="lbl_pwm_p2" style="color:#38bdf8;">200</b>/255</span>
-              <input type="range" id="pwm_p2" min="30" max="255" value="200" style="width:150px;" oninput="document.getElementById('lbl_pwm_p2').innerText=this.value">
-            </div>
-          </div>
-
-          <div class="row" style="flex-direction:column; align-items:stretch;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-size:13px; font-weight:700;">Bơm Dosing Châm KH:</span>
-              <div class="flex-manual">
-                <input type="number" id="sec_p4" value="5"> <span style="font-size:11px;">s</span>
-                <button class="btn-ctrl btn-on" onclick="runPumpManual(4,'FWD')">BƠM</button>
-                <button class="btn-ctrl btn-rev" onclick="runPumpManual(4,'REV')">LÙI</button>
-              </div>
-            </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:#94a3b8; margin-top:6px;">
-              <span>PWM Bơm 4: <b id="lbl_pwm_p4" style="color:#38bdf8;">200</b>/255</span>
-              <input type="range" id="pwm_p4" min="30" max="255" value="200" style="width:150px;" oninput="document.getElementById('lbl_pwm_p4').innerText=this.value">
-            </div>
-          </div>
-
-          <button class="btn btn-green" onclick="saveConfig()">💾 LƯU MỨC ĐIỀU TỐC PWM</button>
-        </div>
-      </div>
-
-      <!-- TAB 2: CALIB & CONFIG -->
-      <div id="tab_config" class="tab-content">
-        <div class="card">
-          <div class="section-title">📅 HẸN GIỜ ĐO TỰ ĐỘNG MỖI NGÀY</div>
-          <div class="form-group">
-            <label>Các khung giờ đo (Cách nhau bằng dấu phẩy):</label>
-            <input type="text" id="schedTimes" placeholder="08:00, 20:00">
-            <button class="btn btn-green" onclick="saveSchedule()">LƯU LỊCH HẸN GIỜ</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="section-title">⚖️ HIỆU CHUẨN THEO SỐ dKH THỰC TẾ</div>
-          <div class="calib-box">
-            <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:8px;">
-              <span>Hệ số K tự tính: <b id="k_factor_lbl" style="color:#f59e0b;">8.640</b></span>
-              <span style="color:#94a3b8;">Mẫu gần nhất: <b id="calib_ratio_lbl" style="color:#38bdf8;">---</b></span>
-            </div>
-            <div class="form-group">
-              <label style="color:#fcd34d;">Nhập số dKH đo thực tế (Hanna / Salifert):</label>
-              <input type="number" id="real_dkh_input" step="0.01" min="4" max="16" placeholder="Ví dụ: 8.50">
-            </div>
-            <button class="btn btn-orange" onclick="calibrateByRealDKH()">🎯 LƯU dKH THỰC & TỰ TÍNH HỆ SỐ K</button>
-          </div>
-
-          <div class="section-title">⚙️ CẤU HÌNH HỆ THỐNG & BỂ</div>
-          <div class="verify-box">
-            <div>
-              <div style="font-size:13px; font-weight:700;">🛡️ Test nâng cao (Xác minh lần 2)</div>
-              <div style="font-size:11px; color:#94a3b8;">Tự đo lại khi lệch &ge; 0.8 dKH — <b id="verify_state_lbl" style="color:#34d399;">ĐANG BẬT</b></div>
-            </div>
-            <label class="switch" style="margin:0;">
-              <input type="checkbox" id="adv_verify_chk" checked onchange="toggleAdvVerify(this)">
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="form-group"><label>Mức dKH mong muốn:</label><input type="number" id="target" step="0.1"></div>
-          <div class="form-group"><label>Tổng thể tích nước hồ (Lít):</label><input type="number" id="volume" step="1"></div>
-          <div class="form-group"><label>Định lượng dung dịch (ml/1dKH/100L):</label><input type="number" id="concentration" step="0.1"></div>
-          <div class="form-group"><label style="color:#34d399;">🤖 Lượng châm nền AI (ml, 0 = tắt):</label><input type="number" id="ai_base_ml" step="0.1" min="0"></div>
-          <div class="form-group"><label>Số lần chia liều giữa các lần đo:</label><input type="number" id="split_times" step="1"></div>
-          <div class="form-group"><label style="color:#f59e0b;">Giới hạn tăng KH tối đa mỗi lần (dKH):</label><input type="number" id="max_dkh_inc" step="0.1"></div>
-
-          <div class="section-title">🔄 THỜI GIAN MỒI, THU HỒI & TRÁNG</div>
-          <div class="form-group"><label>1. Mồi thuốc thử Bơm 2 (giây):</label><input type="number" id="prime_reag_sec" step="0.1"></div>
-          <div class="form-group"><label>2. Thu hồi thuốc thử Bơm 2 (giây):</label><input type="number" id="reclaim_reag_sec" step="0.1"></div>
-          <div class="form-group"><label>3. Thay nước đường ống mẫu (giây):</label><input type="number" id="flush_p1_sec" step="0.1"></div>
-          <div class="form-group"><label>4. Tráng buồng kính (giây):</label><input type="number" id="pr_p1_sec" step="0.1"></div>
-          <div class="form-group"><label>5. Xả cạn buồng kính (giây):</label><input type="number" id="pr_p3_sec" step="0.1"></div>
-
-          <div class="section-title">💧 CALIB TỐC ĐỘ 4 BƠM (giây &rarr; ml)</div>
-          <div class="form-group"><label>Bơm 1 (Hút mẫu 12V):</label><div style="display:flex; gap:6px;"><input type="number" id="p1_sec" step="0.1"><input type="number" id="p1_ml" step="0.1"></div></div>
-          <div class="form-group"><label>Bơm 2 (Thuốc thử 3.3V):</label><div style="display:flex; gap:6px;"><input type="number" id="p2_sec" step="0.1"><input type="number" id="p2_ml" step="0.05"></div></div>
-          <div class="form-group"><label>Bơm 3 (Xả thải 12V):</label><div style="display:flex; gap:6px;"><input type="number" id="p3_sec" step="0.1"><input type="number" id="p3_ml" step="0.1"></div></div>
-          <div class="form-group"><label>Bơm 4 (Dosing KH 3.3V):</label><div style="display:flex; gap:6px;"><input type="number" id="p4_sec" step="0.1"><input type="number" id="p4_ml" step="0.1"></div></div>
-
-          <div class="form-group"><label>Thể tích nước mẫu mỗi lần đo (ml):</label><input type="number" id="water_ml" step="0.1"></div>
-          <div class="form-group"><label>Thể tích thuốc thử tối đa (ml):</label><input type="number" id="reagent_ml" step="0.05"></div>
-
-          <div class="section-title">🤖 TELEGRAM BOT (TÙY CHỌN)</div>
-          <div class="form-group"><label>Telegram Bot Token:</label><input type="text" id="token"></div>
-          <div class="form-group"><label>Telegram Chat ID:</label><input type="text" id="chatid"></div>
-
-          <button class="btn btn-green" onclick="saveConfig()">💾 LƯU TOÀN BỘ CẤU HÌNH QUA 4G</button>
-          <button class="btn btn-orange" onclick="if(confirm('Khôi phục cài đặt mặc định?')) sendCloudCmd({action:'RESET_CALIB'}, 'Đã gửi lệnh khôi phục mặc định')">🔄 KHÔI PHỤC MẶC ĐỊNH</button>
-        </div>
-      </div>
-
-      <!-- TAB 3: DUNG TICH -->
-      <div id="tab_fluid" class="tab-content">
-        <div class="card">
-          <div class="section-title">🧪 THEO DÕI MỨC TIÊU HAO CHẤT LỎNG</div>
-          <div class="row" style="flex-direction:column; align-items:stretch;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <div><b>Thuốc thử dKH:</b> <span id="lbl_reagent">--/-- ml</span></div>
-              <button class="btn btn-primary btn-sm" onclick="sendCloudCmd({action:'REFILL', type:'reagent'}, 'Đã báo đầy thuốc thử')">Báo đầy</button>
-            </div>
-            <div class="progress-wrap"><div id="bar_reagent" class="progress-bar" style="width:0%;"></div></div>
-          </div>
-          <div class="row" style="flex-direction:column; align-items:stretch;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <div><b>Dung dịch bù KH:</b> <span id="lbl_dkh_fluid">--/-- ml</span></div>
-              <button class="btn btn-primary btn-sm" onclick="sendCloudCmd({action:'REFILL', type:'dkh'}, 'Đã báo đầy bình KH')">Báo đầy</button>
-            </div>
-            <div class="progress-wrap"><div id="bar_dkh" class="progress-bar" style="width:0%; background:#10b981;"></div></div>
-          </div>
-          <div class="row" style="flex-direction:column; align-items:stretch;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <div><b>Bình nước thải:</b> <span id="lbl_waste_fluid">--/-- ml</span></div>
-              <button class="btn btn-red btn-sm" onclick="sendCloudCmd({action:'REFILL', type:'waste'}, 'Đã báo đổ sạch bình thải')">Đã đổ</button>
-            </div>
-            <div class="progress-wrap"><div id="bar_waste" class="progress-bar" style="width:0%; background:#f59e0b;"></div></div>
-          </div>
-
-          <div class="section-title" style="margin-top:14px;">DUNG TÍCH BÌNH CHỨA TỐI ĐA (ml)</div>
-          <div class="form-group"><label>Bình thuốc thử (ml):</label><input type="number" id="reagent_max"></div>
-          <div class="form-group"><label>Bình KH Dosing (ml):</label><input type="number" id="dkh_max"></div>
-          <div class="form-group"><label>Bình nước thải (ml):</label><input type="number" id="waste_max"></div>
-          <button class="btn btn-green" onclick="saveConfig()">LƯU DUNG TÍCH BÌNH</button>
-        </div>
-      </div>
-
-      <!-- TAB 4: LICH SU -->
-      <div id="tab_history" class="tab-content">
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <span class="section-title" style="margin:0;">📈 BIỂU ĐỒ & LỊCH SỬ ĐO</span>
-            <button class="btn btn-ghost btn-sm" onclick="if(confirm('Xóa toàn bộ lịch sử đo?')) sendCloudCmd({action:'CLEAR_HISTORY'}, 'Đã xóa lịch sử đo')">Xóa hết</button>
-          </div>
-          <div id="chart_box" style="background:#0f172a; border:1px solid var(--border); border-radius:8px; padding:8px; margin-bottom:10px;">
-            <svg id="dkh_chart" viewBox="0 0 360 110" style="width:100%; height:110px; display:block;"></svg>
-          </div>
-          <div class="scroll-table">
-            <table>
-              <thead><tr><th>Thời Gian</th><th>Kết Quả</th><th>Bù KH</th></tr></thead>
-              <tbody id="history_rows"><tr><td colspan="3">Chưa có dữ liệu</td></tr></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 5: THONG TIN & QUAN LY MAY -->
-      <div id="tab_info" class="tab-content">
-        <div class="card">
-          <div class="section-title">ℹ️ THÔNG TIN THIẾT BỊ</div>
-          <div class="row"><span>Mã định danh</span><b id="info_id" style="font-family:monospace; color:#38bdf8;">---</b></div>
-          <div class="row"><span>Dòng máy</span><b id="info_model">AUTO_DKH_S3</b></div>
-          <div class="row"><span>Phiên bản Firmware</span><b id="info_fw">---</b></div>
-          <div class="row"><span>Mạng Wi-Fi / IP Local</span><b id="info_net">---</b></div>
-          <button class="btn btn-ghost" onclick="sendCloudCmd({action:'SYNC_TIME', epoch: Math.floor(Date.now()/1000)}, 'Đã gửi lệnh đồng bộ giờ chuẩn')">🕰️ Đồng bộ giờ từ điện thoại</button>
-          <button class="btn btn-ghost" onclick="if(confirm('Khởi động lại máy từ xa?')) sendCloudCmd({action:'REBOOT'}, 'Đang khởi động lại thiết bị...')">🔄 Khởi động lại máy từ xa</button>
-          <button id="btn_unlink_dev" class="btn btn-red" style="margin-top:14px;" onclick="unlinkCurrentDevice()">🗑 Gỡ máy khỏi tài khoản này</button>
-        </div>
-      </div>
+      <!-- Noi gan giao dien rieng cua tung dong may (dkh.js, no3po4.js, dose4ch.js, roller.js...) -->
+      <div id="model_mount"></div>
     </div>
 
-    <div class="emergency-bar" onclick="if(confirm('Xác nhận DỪNG KHẨN CẤP toàn bộ bơm và xả cạn buồng?')) sendCloudCmd({action:'OFF'}, '🛑 ĐÃ GỬI LỆNH DỪNG KHẨN CẤP!')">🛑 DỪNG KHẨN CẤP & XẢ TRÁNG</div>
+    <div class="emergency-bar" onclick="if(confirm('Xác nhận DỪNG KHẨN CẤP thiết bị này?')) sendCloudCmd({action:'OFF'}, '🛑 ĐÃ GỬI LỆNH DỪNG KHẨN CẤP!')">🛑 DỪNG KHẨN CẤP THIẾT BỊ</div>
   </div>
 
-  <!-- MODAL THEM MAY (QUET QR HOAC NHAP MA) -->
+  <!-- MODAL THEM MAY (QUET QR TREN OLED HOAC NHAP MA) -->
   <div id="modal_add" class="modal-bg hidden">
     <div class="modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -463,34 +206,33 @@
         <button class="btn btn-ghost btn-sm" onclick="closeAddModal()">Đóng</button>
       </div>
       <div id="qr_reader" style="width:100%; border-radius:8px; overflow:hidden; margin-bottom:10px;"></div>
-      <button id="btn_start_qr" class="btn btn-primary" onclick="startQrScanner()">📷 Quét mã QR trên vỏ máy</button>
+      <button class="btn btn-primary" onclick="startQrScanner()">📷 Quét mã QR trên màn hình OLED / vỏ máy</button>
       <div class="form-group" style="margin-top:10px;">
-        <label>Hoặc nhập Mã máy (Device ID in trên tem / màn hình OLED):</label>
+        <label>Hoặc nhập Mã máy (Device ID):</label>
         <input type="text" id="add_dev_id" placeholder="VD: MAC_A1B2C3D4E5F6" style="text-transform:uppercase; font-family:monospace;">
       </div>
       <div class="form-group">
-        <label>Đặt tên gợi nhớ (Nickname):</label>
-        <input type="text" id="add_dev_nick" placeholder="VD: Bể San Hô Phòng Khách">
+        <label>Đặt tên gợi nhớ (tùy chọn):</label>
+        <input type="text" id="add_dev_nick" placeholder="VD: Máy đo dKH Bể Chính">
       </div>
       <button class="btn btn-green" onclick="claimDevice()">✅ XÁC NHẬN GHÉP NỐI MÁY</button>
     </div>
   </div>
 
   <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    }
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 
     let currentUser = null;
     let isAdminUser = false;
     let activeDeviceId = null;
+    let activeModel = null;
+    let activeRenderer = null;
     let activeDeviceListeners = [];
     let homeListeners = [];
     let isAdminSupportMode = false;
     let latestFwInfo = null;
-    let currentDeviceFw = "0.0.0";
+    let currentDeviceFw = '0.0.0';
     let html5Qr = null;
-    let configLoadedForDev = "";
 
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -502,26 +244,34 @@
 
     function isOnline(lastSeenSec) {
       if (!lastSeenSec) return false;
-      const nowSec = Math.floor(Date.now() / 1000);
-      return Math.abs(nowSec - lastSeenSec) <= 45;
+      return Math.abs(Math.floor(Date.now() / 1000) - lastSeenSec) <= 45;
     }
 
-    // AUTH
+    function extractDeviceIdFromScan(rawText) {
+      let txt = (rawText || '').trim();
+      try {
+        const u = new URL(txt);
+        const c = u.searchParams.get('claim');
+        if (c) return c.trim().toUpperCase();
+      } catch (e) {}
+      try {
+        const obj = JSON.parse(txt);
+        if (obj.id) return String(obj.id).trim().toUpperCase();
+      } catch (e) {}
+      return txt.toUpperCase();
+    }
+
     function doLogin() {
       const e = document.getElementById('auth_email').value.trim();
       const p = document.getElementById('auth_pass').value;
       document.getElementById('auth_err').innerText = '';
-      auth.signInWithEmailAndPassword(e, p).catch(err => {
-        document.getElementById('auth_err').innerText = 'Lỗi đăng nhập: ' + err.message;
-      });
+      auth.signInWithEmailAndPassword(e, p).catch(err => { document.getElementById('auth_err').innerText = 'Lỗi đăng nhập: ' + err.message; });
     }
     function doRegister() {
       const e = document.getElementById('auth_email').value.trim();
       const p = document.getElementById('auth_pass').value;
       document.getElementById('auth_err').innerText = '';
-      auth.createUserWithEmailAndPassword(e, p).catch(err => {
-        document.getElementById('auth_err').innerText = 'Lỗi tạo tài khoản: ' + err.message;
-      });
+      auth.createUserWithEmailAndPassword(e, p).catch(err => { document.getElementById('auth_err').innerText = 'Lỗi tạo tài khoản: ' + err.message; });
     }
     function doLogout() {
       detachAllDeviceListeners();
@@ -540,26 +290,32 @@
       document.getElementById('view_auth').classList.add('hidden');
       document.getElementById('user_email_lbl').innerText = user.email;
 
-      // Kiem tra quyen Admin
       try {
         const snap = await db.ref('admins/' + user.uid).once('value');
         isAdminUser = (snap.val() === true);
       } catch (e) { isAdminUser = false; }
       document.getElementById('btn_admin_link').classList.toggle('hidden', !isAdminUser);
 
-      // Kiem tra neu Admin mo link dieu khien truc tiep tu trang Admin
       const params = new URLSearchParams(window.location.search);
       const adminDev = params.get('adminDevice');
+      const claimParam = params.get('claim');
+
       if (adminDev && isAdminUser) {
         isAdminSupportMode = true;
-        openDeviceControl(adminDev, 'Hỗ trợ từ xa (' + adminDev + ')');
-      } else {
-        isAdminSupportMode = false;
-        showHome();
+        const mSnap = await db.ref(`devices/${adminDev}/info/model`).once('value').catch(() => null);
+        const realModel = (mSnap && mSnap.val()) ? mSnap.val() : 'AUTO_DKH_S3';
+        openDeviceControl(adminDev, `Hỗ trợ (${adminDev.slice(-4)})`, realModel);
+        return;
+      }
+
+      isAdminSupportMode = false;
+      showHome();
+      if (claimParam) {
+        openAddModal();
+        document.getElementById('add_dev_id').value = claimParam.trim().toUpperCase();
       }
     });
 
-    // HOME ECOSYSTEM
     function detachHomeListeners() {
       homeListeners.forEach(({ref, fn}) => ref.off('value', fn));
       homeListeners = [];
@@ -573,10 +329,7 @@
     }
 
     function backToHome() {
-      if (isAdminSupportMode) {
-        window.location.href = './admin.html';
-        return;
-      }
+      if (isAdminSupportMode) { window.location.href = './admin.html'; return; }
       showHome();
     }
 
@@ -589,36 +342,37 @@
         if (!devs) {
           listEl.innerHTML = `<div class="card center" style="color:#94a3b8; font-size:13px;">
             Chưa có thiết bị nào trong tài khoản.<br><br>
-            Bấm <b>"+ Thêm máy (QR)"</b> ở góc trên để quét mã trên vỏ máy MaccaReef của bạn!
+            Bấm <b>"+ Thêm máy (QR)"</b> ở góc trên để quét mã trên màn hình OLED của máy MaccaReef!
           </div>`;
           return;
         }
         listEl.innerHTML = '';
         Object.keys(devs).forEach(devId => {
-          const meta = devs[devId];
-          const nick = meta.nickname || devId;
+          const meta = devs[devId] || {};
+          const model = meta.model || 'AUTO_DKH_S3';
+          const cat = window.getMaccaModelMeta(model);
+          const nick = meta.nickname || `${cat.name} (${devId.slice(-4)})`;
+
           const card = document.createElement('div');
           card.className = 'dev-card';
-          card.id = 'card_' + devId;
-          card.onclick = () => openDeviceControl(devId, nick);
+          card.onclick = () => openDeviceControl(devId, nick, model);
           card.innerHTML = `
             <div class="dev-head">
               <div>
-                <div class="dev-title">${nick}</div>
-                <div class="dev-sub">${devId} • ${meta.model || 'AUTO_DKH_S3'}</div>
+                <div class="dev-title">${cat.icon} ${nick}<span class="model-pill">${cat.badge}</span></div>
+                <div class="dev-sub">${devId} • ${model}</div>
               </div>
-              <span id="home_badge_${devId}" class="badge badge-off"><span class="dot dot-off"></span> Đang kiểm tra...</span>
+              <span id="home_badge_${devId}" class="badge badge-off"><span class="dot dot-off"></span> ...</span>
             </div>
             <div class="dev-metrics">
               <div>
-                <span class="dev-val" id="home_dkh_${devId}">---</span>
-                <span style="font-size:12px; color:#94a3b8;"> dKH</span>
+                <span class="dev-val" id="home_main_${devId}">---</span>
+                <span id="home_unit_${devId}" style="font-size:12px; color:#94a3b8;"></span>
               </div>
-              <div id="home_st_${devId}" style="font-size:11px; color:#94a3b8; text-align:right; max-width:55%;">...</div>
+              <div id="home_st_${devId}" style="font-size:11px; color:#94a3b8; text-align:right; max-width:52%;">...</div>
             </div>`;
           listEl.appendChild(card);
 
-          // Lang nghe info & telemetry tung may
           const iRef = db.ref('devices/' + devId + '/info');
           const iFn = (s) => {
             const info = s.val() || {};
@@ -635,10 +389,13 @@
           const tRef = db.ref('devices/' + devId + '/telemetry');
           const tFn = (s) => {
             const t = s.val() || {};
-            const v = document.getElementById('home_dkh_' + devId);
-            const st = document.getElementById('home_st_' + devId);
-            if (v) v.innerText = (typeof t.dkh === 'number' && t.dkh >= 0) ? t.dkh.toFixed(2) : '---';
-            if (st) st.innerText = t.status || 'Chưa có dữ liệu';
+            const fmt = cat.formatHome(t);
+            const mEl = document.getElementById('home_main_' + devId);
+            const uEl = document.getElementById('home_unit_' + devId);
+            const sEl = document.getElementById('home_st_' + devId);
+            if (mEl) mEl.innerText = fmt.main;
+            if (uEl) uEl.innerText = fmt.unit ? (' ' + fmt.unit) : '';
+            if (sEl) sEl.innerText = fmt.sub;
           };
           tRef.on('value', tFn);
           homeListeners.push({ref: tRef, fn: tFn});
@@ -648,7 +405,7 @@
       homeListeners.push({ref: userDevRef, fn});
     }
 
-    // QR & CLAIM DEVICE
+    // QR & AUTO-DETECT MODEL CLAIM
     function openAddModal() {
       document.getElementById('add_dev_id').value = '';
       document.getElementById('add_dev_nick').value = '';
@@ -667,22 +424,18 @@
         { facingMode: "environment" },
         { fps: 10, qrbox: { width: 220, height: 220 } },
         (decodedText) => {
-          let devId = decodedText.trim();
-          try {
-            const parsed = JSON.parse(decodedText);
-            if (parsed.id) devId = parsed.id;
-          } catch (e) {}
-          document.getElementById('add_dev_id').value = devId.toUpperCase();
+          const devId = extractDeviceIdFromScan(decodedText);
+          document.getElementById('add_dev_id').value = devId;
           showToast('Đã quét được mã: ' + devId);
           html5Qr.stop().then(() => { html5Qr.clear(); html5Qr = null; }).catch(() => { html5Qr = null; });
         },
         () => {}
-      ).catch(err => alert('Không mở được Camera (hãy cấp quyền camera hoặc nhập mã máy thủ công bên dưới): ' + err));
+      ).catch(err => alert('Không mở được Camera (hãy cấp quyền camera hoặc nhập mã máy bên dưới): ' + err));
     }
 
     async function claimDevice() {
-      let devId = document.getElementById('add_dev_id').value.trim().toUpperCase();
-      const nick = document.getElementById('add_dev_nick').value.trim() || ('Máy Auto dKH ' + devId.slice(-4));
+      const devId = extractDeviceIdFromScan(document.getElementById('add_dev_id').value);
+      const customNick = document.getElementById('add_dev_nick').value.trim();
       if (!devId.startsWith('MAC_') || devId.length < 10) {
         alert('Mã thiết bị không hợp lệ! Mã phải có dạng MAC_XXXXXXXXXXXX.');
         return;
@@ -690,21 +443,28 @@
       try {
         await db.ref(`devices/${devId}/info/owner_uid`).set(currentUser.uid);
         await db.ref(`devices/${devId}/info/owner_email`).set(currentUser.email);
+
+        // Tu dong doc dung dong may tu Firebase
+        const modelSnap = await db.ref(`devices/${devId}/info/model`).once('value');
+        const realModel = modelSnap.val() || 'AUTO_DKH_S3';
+        const cat = window.getMaccaModelMeta(realModel);
+        const finalNick = customNick || `${cat.name} (${devId.slice(-4)})`;
+
         await db.ref(`users/${currentUser.uid}/devices/${devId}`).set({
-          nickname: nick,
-          model: 'AUTO_DKH_S3',
+          nickname: finalNick,
+          model: realModel,
           added_at: Date.now()
         });
-        showToast('✅ Đã ghép nối máy thành công!');
+        showToast(`✅ Đã ghép nối ${cat.name} thành công!`);
         closeAddModal();
       } catch (err) {
-        alert('Không thể ghép nối máy này! Có thể máy đã được gắn vào một tài khoản khác hoặc chưa kết nối Internet lần đầu.\nChi tiết: ' + err.message);
+        alert('Không thể ghép nối máy này! Có thể máy đã thuộc tài khoản khác hoặc chưa kết nối Wi-Fi lần đầu.\nChi tiết: ' + err.message);
       }
     }
 
     async function unlinkCurrentDevice() {
       if (!activeDeviceId || isAdminSupportMode) return;
-      if (!confirm(`Bạn muốn gỡ máy ${activeDeviceId} khỏi tài khoản này?`)) return;
+      if (!confirm(`Bạn muốn gỡ máy ${activeDeviceId} khỏi tài khoản này? Sau khi gỡ, màn hình OLED máy sẽ tự hiện lại mã QR.`)) return;
       try {
         await db.ref(`devices/${activeDeviceId}/info/owner_uid`).set('');
         await db.ref(`devices/${activeDeviceId}/info/owner_email`).set('');
@@ -714,33 +474,56 @@
       } catch (e) { alert('Lỗi khi gỡ máy: ' + e.message); }
     }
 
-    // DEVICE CONTROL VIEW
     function detachAllDeviceListeners() {
       activeDeviceListeners.forEach(({ref, fn}) => ref.off('value', fn));
       activeDeviceListeners = [];
       activeDeviceId = null;
-      configLoadedForDev = "";
+      activeModel = null;
+      activeRenderer = null;
     }
 
-    function switchTab(tabId, btn) {
-      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.getElementById(tabId).classList.add('active');
-      btn.classList.add('active');
+    function sendCloudCmd(payload, toastMsg = 'Đã gửi lệnh lên Cloud!') {
+      if (!activeDeviceId) return;
+      payload.cmd_id = String(Date.now());
+      db.ref(`devices/${activeDeviceId}/commands`).set(payload)
+        .then(() => showToast(toastMsg))
+        .catch(err => alert('Lỗi gửi lệnh: ' + err.message));
     }
 
-    function openDeviceControl(devId, nick) {
+    function openDeviceControl(devId, nick, model) {
       detachHomeListeners();
       detachAllDeviceListeners();
       activeDeviceId = devId;
+      activeModel = model || 'AUTO_DKH_S3';
+      latestFwInfo = null;
+      currentDeviceFw = '0.0.0';
+
       document.getElementById('view_home').classList.add('hidden');
       document.getElementById('view_device').classList.remove('hidden');
       document.getElementById('ctrl_dev_name').innerText = nick;
-      document.getElementById('ctrl_dev_id').innerText = devId;
-      document.getElementById('info_id').innerText = devId;
-      document.getElementById('btn_unlink_dev').classList.toggle('hidden', isAdminSupportMode);
+      document.getElementById('ctrl_dev_id').innerText = `${devId} • ${activeModel}`;
+      document.getElementById('ota_banner').classList.add('hidden');
+      document.getElementById('lock_banner').classList.add('hidden');
+      document.getElementById('err_banner').classList.add('hidden');
 
-      // 1. Info listener
+      const ctx = {
+        devId,
+        nick,
+        model: activeModel,
+        uid: currentUser ? currentUser.uid : null,
+        db,
+        isOnline,
+        isAdminSupport: isAdminSupportMode,
+        sendCmd: sendCloudCmd,
+        unlinkDevice: unlinkCurrentDevice,
+        showToast
+      };
+      window._maccaCtx = ctx;
+
+      activeRenderer = window.MACCA_MODELS[activeModel] || window.MACCA_MODELS.__GENERIC__;
+      activeRenderer.render(document.getElementById('model_mount'), ctx);
+
+      // 1. Info
       const infoRef = db.ref(`devices/${devId}/info`);
       const infoFn = (snap) => {
         const d = snap.val() || {};
@@ -749,95 +532,45 @@
         badge.className = on ? 'badge badge-on' : 'badge badge-off';
         badge.innerHTML = on ? '<span class="dot dot-on"></span> Online' : '<span class="dot dot-off"></span> Offline';
         currentDeviceFw = d.fw_version || '1.0.0';
-        document.getElementById('ctrl_fw_rssi').innerText = `FW v${currentDeviceFw} | Wi-Fi ${d.rssi || '--'} dBm`;
-        document.getElementById('info_fw').innerText = 'v' + currentDeviceFw;
-        document.getElementById('info_model').innerText = d.model || 'AUTO_DKH_S3';
-        document.getElementById('info_net').innerText = (d.ip || '---') + ` (${d.rssi || '--'} dBm)`;
         document.getElementById('lock_banner').classList.toggle('hidden', d.active !== false);
+        if (activeRenderer && activeRenderer.onInfo) activeRenderer.onInfo(d);
         checkOtaBanner();
       };
       infoRef.on('value', infoFn);
       activeDeviceListeners.push({ref: infoRef, fn: infoFn});
 
-      // 2. Telemetry listener
+      // 2. Telemetry
       const telRef = db.ref(`devices/${devId}/telemetry`);
       const telFn = (snap) => {
         const d = snap.val();
         if (!d) return;
-        document.getElementById('dkh').innerText = (typeof d.dkh === 'number' && d.dkh >= 0) ? d.dkh.toFixed(2) : '---';
-        document.getElementById('ratio_lbl').innerText = (typeof d.ratio === 'number' && d.ratio >= 0) ? d.ratio.toFixed(3) : '---';
-        document.getElementById('calib_ratio_lbl').innerText = (typeof d.ratio === 'number' && d.ratio >= 0) ? d.ratio.toFixed(3) + ' ml' : 'Chưa có mẫu';
-        document.getElementById('k_factor_lbl').innerText = (d.k_factor || 8.64).toFixed(3);
-        document.getElementById('dosed').innerText = (d.dosed || 0).toFixed(1) + ' ml';
-        document.getElementById('split_lbl').innerText = `${d.split_rem || 0}/${d.split_tot || 0} lần`;
-        document.getElementById('ai_base_lbl').innerText = (d.ai_base_ml || 0).toFixed(1) + ' ml';
-        document.getElementById('ai_factor_lbl').innerText = (d.ad_factor || 1).toFixed(2);
-        if (document.activeElement.id !== 'ai_base_quick') {
-          document.getElementById('ai_base_quick').value = (d.ai_base_ml || 0).toFixed(1);
-        }
-        document.getElementById('dash_verify_badge').innerText = d.adv_verify ? '🛡️ Test nâng cao: BẬT' : '🛡️ Test nâng cao: TẮT';
-        document.getElementById('status').innerText = d.status || 'Sẵn sàng';
-        document.getElementById('srvTime').innerText = '🕰️ ' + (d.time || '--:--');
-
-        const rRem = d.reagent_rem || 0, rMx = d.reagent_mx || 100;
-        const kRem = d.dkh_rem || 0, kMx = d.dkh_mx || 1000;
-        const wRem = d.waste_rem || 0, wMx = d.waste_mx || 2000;
-        document.getElementById('lbl_reagent').innerText = `${rRem.toFixed(1)} / ${rMx.toFixed(0)} ml`;
-        document.getElementById('lbl_dkh_fluid').innerText = `${kRem.toFixed(0)} / ${kMx.toFixed(0)} ml`;
-        document.getElementById('lbl_waste_fluid').innerText = `${wRem.toFixed(0)} / ${wMx.toFixed(0)} ml`;
-        document.getElementById('bar_reagent').style.width = Math.min(100, Math.max(0, (rRem / rMx) * 100)) + '%';
-        document.getElementById('bar_dkh').style.width = Math.min(100, Math.max(0, (kRem / kMx) * 100)) + '%';
-        document.getElementById('bar_waste').style.width = Math.min(100, Math.max(0, (wRem / wMx) * 100)) + '%';
-
         document.getElementById('err_banner').classList.toggle('hidden', !d.is_err);
         if (d.cloud_locked) document.getElementById('lock_banner').classList.remove('hidden');
+        if (activeRenderer && activeRenderer.onTelemetry) activeRenderer.onTelemetry(d);
       };
       telRef.on('value', telFn);
       activeDeviceListeners.push({ref: telRef, fn: telFn});
 
-      // 3. Config listener
+      // 3. Config
       const cfgRef = db.ref(`devices/${devId}/config`);
       const cfgFn = (snap) => {
         const d = snap.val();
-        if (!d) return;
-        // Chỉ tự điền form nếu người dùng không đang gõ vào ô input trong tab config
-        if (configLoadedForDev === devId && document.activeElement && document.activeElement.tagName === 'INPUT') return;
-        configLoadedForDev = devId;
-        const setV = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined) el.value = val; };
-        setV('target', d.target); setV('volume', d.volume); setV('concentration', d.concentration);
-        setV('max_dkh_inc', d.max_dkh_inc); setV('ai_base_ml', d.ai_base_ml);
-        setV('water_ml', d.water_ml); setV('reagent_ml', d.reagent_ml);
-        setV('dkh_max', d.dkh_max); setV('reagent_max', d.reagent_max); setV('waste_max', d.waste_max);
-        setV('token', d.token || ''); setV('chatid', d.chatid || '');
-        setV('p1_sec', d.p1_sec); setV('p1_ml', d.p1_ml);
-        setV('p2_sec', d.p2_sec); setV('p2_ml', d.p2_ml);
-        setV('p3_sec', d.p3_sec); setV('p3_ml', d.p3_ml);
-        setV('p4_sec', d.p4_sec); setV('p4_ml', d.p4_ml);
-        setV('pr_p1_sec', d.pr_p1_sec); setV('pr_p3_sec', d.pr_p3_sec);
-        setV('prime_reag_sec', d.pr_reag_sec); setV('reclaim_reag_sec', d.rec_reag_sec);
-        setV('flush_p1_sec', d.flush_p1_sec);
-        setV('pwm_p2', d.p2_pwm); document.getElementById('lbl_pwm_p2').innerText = d.p2_pwm || 200;
-        setV('pwm_p4', d.p4_pwm); document.getElementById('lbl_pwm_p4').innerText = d.p4_pwm || 200;
-        setV('pwm_stir', d.stir_pwm); document.getElementById('lbl_pwm_stir').innerText = d.stir_pwm || 140;
-        setV('split_times', d.split_times); setV('schedTimes', d.sched_times || '');
-        document.getElementById('adv_verify_chk').checked = !!d.adv_verify;
-        document.getElementById('verify_state_lbl').innerText = d.adv_verify ? 'ĐANG BẬT' : 'ĐANG TẮT';
-        document.getElementById('verify_state_lbl').style.color = d.adv_verify ? '#34d399' : '#f87171';
+        if (d && activeRenderer && activeRenderer.onConfig) activeRenderer.onConfig(d);
       };
       cfgRef.on('value', cfgFn);
       activeDeviceListeners.push({ref: cfgRef, fn: cfgFn});
 
-      // 4. History listener
+      // 4. History
       const hisRef = db.ref(`devices/${devId}/history`);
       const hisFn = (snap) => {
         const arr = snap.val() || [];
-        renderHistory(Array.isArray(arr) ? arr : Object.values(arr));
+        if (activeRenderer && activeRenderer.onHistory) activeRenderer.onHistory(Array.isArray(arr) ? arr : Object.values(arr));
       };
       hisRef.on('value', hisFn);
       activeDeviceListeners.push({ref: hisRef, fn: hisFn});
 
-      // 5. Firmware latest check
-      const fwRef = db.ref('firmware/AUTO_DKH_S3');
+      // 5. Dynamic OTA Firmware check theo dung activeModel
+      const fwRef = db.ref(`firmware/${activeModel}`);
       const fwFn = (snap) => {
         latestFwInfo = snap.val();
         checkOtaBanner();
@@ -861,113 +594,6 @@
       if (!latestFwInfo || !latestFwInfo.bin_url) return;
       if (!confirm(`Cập nhật máy lên phiên bản v${latestFwInfo.latest_version} qua Wi-Fi? Thiết bị sẽ tự khởi động lại sau khoảng 30 giây.`)) return;
       sendCloudCmd({ action: 'OTA_UPDATE', url: latestFwInfo.bin_url }, '🚀 Đã gửi lệnh cập nhật Firmware từ xa!');
-    }
-
-    function renderHistory(data) {
-      const tbody = document.getElementById('history_rows');
-      const svg = document.getElementById('dkh_chart');
-      if (!data || data.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="3">Chưa có dữ liệu</td></tr>';
-        svg.innerHTML = '<text x="180" y="60" fill="#64748b" font-size="12" text-anchor="middle">Chưa có dữ liệu biểu đồ</text>';
-        return;
-      }
-      let html = '';
-      for (let i = data.length - 1; i >= 0; i--) {
-        const it = data[i];
-        html += `<tr><td>${it.time}</td><td style="font-weight:bold; color:#38bdf8;">${Number(it.dkh).toFixed(2)} dKH</td><td style="color:#34d399;">${Number(it.ml).toFixed(1)} ml</td></tr>`;
-      }
-      tbody.innerHTML = html;
-
-      // Ve bieu do SVG gon nhe (20 diem gan nhat)
-      const pts = data.slice(-20);
-      const vals = pts.map(p => Number(p.dkh));
-      const minV = Math.floor(Math.min(...vals) - 0.5);
-      const maxV = Math.ceil(Math.max(...vals) + 0.5);
-      const span = Math.max(1, maxV - minV);
-      const W = 340, H = 85, ox = 15, oy = 10;
-      const coords = pts.map((p, idx) => {
-        const x = ox + (pts.length === 1 ? W/2 : (idx / (pts.length - 1)) * W);
-        const y = oy + H - ((Number(p.dkh) - minV) / span) * H;
-        return {x, y, v: Number(p.dkh)};
-      });
-      const poly = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
-      let dots = coords.map(c => `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3" fill="#38bdf8"/>`).join('');
-      svg.innerHTML = `
-        <line x1="${ox}" y1="${oy}" x2="${ox+W}" y2="${oy}" stroke="#1e293b" stroke-dasharray="3"/>
-        <line x1="${ox}" y1="${oy+H}" x2="${ox+W}" y2="${oy+H}" stroke="#1e293b"/>
-        <text x="4" y="${oy+8}" fill="#64748b" font-size="9">${maxV}</text>
-        <text x="4" y="${oy+H}" fill="#64748b" font-size="9">${minV}</text>
-        <polyline fill="none" stroke="#0ea5e9" stroke-width="2.2" points="${poly}"/>
-        ${dots}`;
-    }
-
-    // SEND CLOUD COMMANDS
-    function sendCloudCmd(payload, toastMsg = 'Đã gửi lệnh lên Cloud!') {
-      if (!activeDeviceId) return;
-      payload.cmd_id = String(Date.now());
-      db.ref(`devices/${activeDeviceId}/commands`).set(payload)
-        .then(() => showToast(toastMsg))
-        .catch(err => alert('Lỗi gửi lệnh: ' + err.message));
-    }
-
-    function runPumpManual(num, dir) {
-      const sec = parseFloat(document.getElementById('sec_p' + num).value) || 5;
-      const cmd = { action: `P${num}_${dir}`, sec };
-      if (num === 2) cmd.pwm = parseInt(document.getElementById('pwm_p2').value);
-      if (num === 4) cmd.pwm = parseInt(document.getElementById('pwm_p4').value);
-      sendCloudCmd(cmd, `Đã kích hoạt Bơm ${num} (${sec}s)`);
-    }
-
-    function toggleAdvVerify(el) {
-      document.getElementById('verify_state_lbl').innerText = el.checked ? 'ĐANG BẬT' : 'ĐANG TẮT';
-      document.getElementById('verify_state_lbl').style.color = el.checked ? '#34d399' : '#f87171';
-      sendCloudCmd({ action: 'SET_VERIFY', val: el.checked }, el.checked ? 'Đã BẬT Test nâng cao' : 'Đã TẮT Test nâng cao');
-    }
-
-    function saveBaseDoseQuick() {
-      const ml = parseFloat(document.getElementById('ai_base_quick').value);
-      if (isNaN(ml) || ml < 0) return alert('Nhập số ml >= 0!');
-      sendCloudCmd({ action: 'SET_BASE_DOSE', ml }, `Đã lưu châm nền ${ml.toFixed(1)} ml`);
-    }
-
-    function saveSchedule() {
-      const times = document.getElementById('schedTimes').value.trim();
-      if (times.length < 4) return alert('Nhập khung giờ hợp lệ (VD: 08:00, 20:00)');
-      sendCloudCmd({ action: 'SET_SCHED', times }, 'Đã lưu khung giờ đo tự động!');
-    }
-
-    function calibrateByRealDKH() {
-      const raw = document.getElementById('real_dkh_input').value.replace(',', '.');
-      const dkh = parseFloat(raw);
-      if (isNaN(dkh) || dkh < 4.0 || dkh > 16.0) return alert('Nhập số dKH thực tế từ 4.0 đến 16.0!');
-      sendCloudCmd({ action: 'CALIB_REAL', dkh }, `🎯 Đã gửi lệnh hiệu chuẩn theo ${dkh.toFixed(2)} dKH!`);
-      document.getElementById('real_dkh_input').value = '';
-    }
-
-    function saveConfig() {
-      const num = (id) => parseFloat(document.getElementById(id).value);
-      let pr_reag = num('prime_reag_sec'), rec_reag = num('reclaim_reag_sec');
-      if (pr_reag <= rec_reag) { pr_reag = rec_reag + 0.4; document.getElementById('prime_reag_sec').value = pr_reag.toFixed(1); }
-      const payload = {
-        action: 'SET_CONFIG',
-        target: num('target'), volume: num('volume'), concentration: num('concentration'),
-        ai_base_ml: num('ai_base_ml'), adv_verify: document.getElementById('adv_verify_chk').checked,
-        water_ml: num('water_ml'), reagent_ml: num('reagent_ml'),
-        dkh_max: num('dkh_max'), reagent_max: num('reagent_max'), waste_max: num('waste_max'),
-        token: document.getElementById('token').value.trim(), chatid: document.getElementById('chatid').value.trim(),
-        p1_sec: num('p1_sec'), p1_ml: num('p1_ml'),
-        p2_sec: num('p2_sec'), p2_ml: num('p2_ml'),
-        p3_sec: num('p3_sec'), p3_ml: num('p3_ml'),
-        p4_sec: num('p4_sec'), p4_ml: num('p4_ml'),
-        pr_p1_sec: num('pr_p1_sec'), pr_p3_sec: num('pr_p3_sec'),
-        pr_reag_sec: pr_reag, rec_reag_sec: rec_reag, flush_p1_sec: num('flush_p1_sec'),
-        p2_pwm: parseInt(document.getElementById('pwm_p2').value),
-        p4_pwm: parseInt(document.getElementById('pwm_p4').value),
-        stir_pwm: parseInt(document.getElementById('pwm_stir').value),
-        split_times: parseInt(document.getElementById('split_times').value),
-        max_dkh_inc: num('max_dkh_inc')
-      };
-      sendCloudCmd(payload, '💾 Đã đồng bộ toàn bộ cấu hình xuống máy!');
     }
   </script>
 </body>

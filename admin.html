@@ -8,6 +8,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script src="./firebase-config.js"></script>
+  <script src="./models/registry.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
   <style>
@@ -15,7 +16,7 @@
     * { box-sizing: border-box; }
     body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 16px; }
     .hidden { display: none !important; }
-    .wrap { max-width: 1120px; margin: 0 auto; }
+    .wrap { max-width: 1150px; margin: 0 auto; }
     .topbar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:var(--card); border:1px solid var(--border); padding:14px 18px; border-radius:14px; margin-bottom:16px; }
     .kpis { display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:12px; margin-bottom:16px; }
     .kpi { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; }
@@ -37,8 +38,9 @@
     .b-off { background:rgba(148,163,184,0.15); color:#94a3b8; }
     .b-lock { background:rgba(239,68,68,0.2); color:#fca5a5; }
     .actions { display:flex; gap:5px; flex-wrap:wrap; }
-    .qr-sticker { background:white; color:#0f172a; padding:18px; border-radius:12px; width:290px; text-align:center; margin:14px auto; border:2px dashed #334155; }
-    .qr-sticker #qr_box { display:flex; justify-content:center; margin:10px 0; }
+    /* Chong dao mau QR tren trinh duyet bat Dark Mode */
+    .qr-sticker { color-scheme: light only; background:#ffffff !important; color:#0f172a !important; padding:18px; border-radius:12px; width:300px; text-align:center; margin:14px auto; border:2px dashed #334155; }
+    .qr-sticker #qr_box { display:flex; justify-content:center; margin:10px auto; background:#ffffff !important; padding:10px; border-radius:8px; width:fit-content; }
     @media print {
       body * { visibility: hidden; }
       #print_area, #print_area * { visibility: visible; }
@@ -50,7 +52,7 @@
   <div id="admin_auth" class="wrap" style="max-width:420px; margin-top:40px;">
     <div class="card" style="text-align:center;">
       <h2 style="color:#38bdf8; margin:0 0 6px 0;">🛠️ MACCAREEF ADMIN</h2>
-      <p style="font-size:12px; color:#94a3b8; margin:0 0 16px 0;">Đăng nhập bằng tài khoản Quản trị viên hệ sinh thái</p>
+      <p style="font-size:12px; color:#94a3b8; margin:0 0 16px 0;">Đăng nhập Quản trị viên hệ sinh thái đa dòng máy</p>
       <input type="email" id="a_email" placeholder="Email Admin" style="width:100%; margin-bottom:10px;">
       <input type="password" id="a_pass" placeholder="Mật khẩu" style="width:100%; margin-bottom:12px;">
       <div id="a_err" style="color:#fca5a5; font-size:12px; margin-bottom:10px;"></div>
@@ -83,10 +85,18 @@
       <button class="tab-btn" onclick="showAdminTab('t_qr', this)">🏷️ Tạo & In tem QR xuất xưởng</button>
     </div>
 
-    <!-- TAB 1: DEVICES -->
     <div id="t_devices" class="card">
       <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
-        <input type="text" id="search_box" placeholder="Tìm theo Mã máy (MAC_...), Email khách, Model..." oninput="renderDeviceTable()" style="flex:1; min-width:220px;">
+        <input type="text" id="search_box" placeholder="Tìm theo Mã máy (MAC_...), Email khách, Model..." oninput="renderDeviceTable()" style="flex:1; min-width:200px;">
+        <select id="filter_model" onchange="renderDeviceTable()">
+          <option value="all">Tất cả dòng máy</option>
+          <option value="AUTO_DKH_S3">AUTO_DKH_S3 (Đo dKH)</option>
+          <option value="AUTO_NO3_PO4">AUTO_NO3_PO4 (NO3/PO4)</option>
+          <option value="AUTO_DOSE_4CH">AUTO_DOSE_4CH (Bơm 4 kênh)</option>
+          <option value="AUTO_ROLLER_S3">AUTO_ROLLER_S3 (Lọc cuộn)</option>
+          <option value="AUTO_3IN1_CAMGKH">AUTO_3IN1_CAMGKH (3 trong 1)</option>
+          <option value="CARX_PH_S3">CARX_PH_S3 (Lò Canxi pH)</option>
+        </select>
         <select id="filter_status" onchange="renderDeviceTable()">
           <option value="all">Tất cả trạng thái</option>
           <option value="online">Chỉ máy Online</option>
@@ -99,7 +109,7 @@
         <table>
           <thead>
             <tr>
-              <th>Mã Máy / Model</th>
+              <th>Mã Máy / Dòng máy</th>
               <th>Trạng thái</th>
               <th>Khách hàng sở hữu</th>
               <th>Chỉ số gần nhất</th>
@@ -112,19 +122,19 @@
       </div>
     </div>
 
-    <!-- TAB 2: FIRMWARE OTA -->
     <div id="t_ota" class="card hidden">
       <h3 style="margin-top:0; color:#38bdf8;">🚀 Phát hành phiên bản Firmware Cloud OTA</h3>
-      <p style="font-size:12px; color:#94a3b8;">Tải file <code>.bin</code> lên GitHub Releases hoặc GitHub Pages (HTTPS), sau đó dán đường dẫn trực tiếp vào đây. Toàn bộ máy cùng dòng sẽ nhận thông báo cập nhật ngay trên App khách hàng, hoặc bạn có thể bấm nút <b>OTA</b> để ép cập nhật từ xa.</p>
+      <p style="font-size:12px; color:#94a3b8;">Chọn đúng dòng máy và dán đường dẫn trực tiếp tới file <code>.bin</code> (HTTPS). Toàn bộ máy cùng dòng sẽ nhận thông báo cập nhật trên App.</p>
       <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-bottom:12px;">
         <div>
           <label style="font-size:12px; display:block; margin-bottom:4px;">Dòng máy (Model):</label>
           <select id="fw_model" style="width:100%;" onchange="loadModelFw()">
             <option value="AUTO_DKH_S3">AUTO_DKH_S3 (Máy đo dKH)</option>
-            <option value="AUTO_3IN1_CAMGKH">AUTO_3IN1_CAMGKH (Máy 3 trong 1)</option>
-            <option value="AUTO_NO3_PO4">AUTO_NO3_PO4 (Đo quang học)</option>
+            <option value="AUTO_NO3_PO4">AUTO_NO3_PO4 (Đo quang học NO3/PO4)</option>
             <option value="AUTO_DOSE_4CH">AUTO_DOSE_4CH (Bơm châm 4 kênh)</option>
             <option value="AUTO_ROLLER_S3">AUTO_ROLLER_S3 (Lọc cuộn tự động)</option>
+            <option value="AUTO_3IN1_CAMGKH">AUTO_3IN1_CAMGKH (Máy 3 trong 1)</option>
+            <option value="CARX_PH_S3">CARX_PH_S3 (Lò Canxi pH)</option>
           </select>
         </div>
         <div>
@@ -134,22 +144,21 @@
       </div>
       <div style="margin-bottom:10px;">
         <label style="font-size:12px; display:block; margin-bottom:4px;">Link tải trực tiếp file .bin (HTTPS):</label>
-        <input type="url" id="fw_url" placeholder="https://username.github.io/firmware/Auto_dKH_S3_v1.0.1.bin" style="width:100%;">
+        <input type="url" id="fw_url" placeholder="https://linhbili4-ctrl.github.io/maccareef-app/Auto_dKH_S3_v1.0.1.bin" style="width:100%;">
       </div>
       <div style="margin-bottom:12px;">
         <label style="font-size:12px; display:block; margin-bottom:4px;">Ghi chú cập nhật (Changelog):</label>
-        <input type="text" id="fw_note" placeholder="VD: Tối ưu tốc độ phản hồi 4G và chống nhiễu cảm biến" style="width:100%;">
+        <input type="text" id="fw_note" placeholder="VD: Hiện mã QR lên OLED 0.96 inch" style="width:100%;">
       </div>
       <button class="btn btn-green" onclick="saveFirmwareRelease()">💾 LƯU & PHÁT HÀNH FIRMWARE</button>
     </div>
 
-    <!-- TAB 3: QR LABEL -->
     <div id="t_qr" class="card hidden">
-      <h3 style="margin-top:0; color:#38bdf8;">🏷️ Tạo & In tem QR dán vỏ máy xuất xưởng</h3>
+      <h3 style="margin-top:0; color:#38bdf8;">🏷️ Tạo & In tem QR dự phòng (khi máy không có OLED)</h3>
       <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
         <div style="flex:1; min-width:200px;">
           <label style="font-size:12px; display:block; margin-bottom:4px;">Mã máy (Device ID):</label>
-          <input type="text" id="qr_dev_id" placeholder="VD: MAC_A1B2C3D4E5F6" style="width:100%; font-family:monospace; text-transform:uppercase;">
+          <input type="text" id="qr_dev_id" placeholder="VD: MAC_1C64659B5B00" style="width:100%; font-family:monospace; text-transform:uppercase;">
         </div>
         <div>
           <label style="font-size:12px; display:block; margin-bottom:4px;">Dòng máy:</label>
@@ -164,7 +173,7 @@
         <div id="qr_box"></div>
         <div id="st_id" style="font-family:monospace; font-weight:800; font-size:13px;">MAC_XXXXXXXXXXXX</div>
         <div id="st_ap" style="font-size:10px; color:#334155; margin-top:4px;">Wi-Fi cài lần đầu: MaccaReef_dKH_XXXX | MK: 12345678</div>
-        <div style="font-size:10px; color:#64748b; margin-top:3px;">Mở App MaccaReef Cloud &rarr; Quét mã QR để kích hoạt</div>
+        <div style="font-size:10px; color:#64748b; margin-top:3px;">Quét bằng Camera thường hoặc App MaccaReef Cloud</div>
       </div>
     </div>
   </div>
@@ -177,9 +186,7 @@
       const e = document.getElementById('a_email').value.trim();
       const p = document.getElementById('a_pass').value;
       document.getElementById('a_err').innerText = '';
-      auth.signInWithEmailAndPassword(e, p).catch(err => {
-        document.getElementById('a_err').innerText = 'Lỗi: ' + err.message;
-      });
+      auth.signInWithEmailAndPassword(e, p).catch(err => { document.getElementById('a_err').innerText = 'Lỗi: ' + err.message; });
     }
 
     function showAdminTab(id, btn) {
@@ -210,19 +217,14 @@
       document.getElementById('admin_panel').classList.remove('hidden');
       document.getElementById('admin_who').innerText = 'Admin: ' + user.email;
 
-      db.ref('devices').on('value', s => {
-        allDevices = s.val() || {};
-        renderDeviceTable();
-      });
-      db.ref('firmware').on('value', s => {
-        allFirmware = s.val() || {};
-        loadModelFw();
-      });
+      db.ref('devices').on('value', s => { allDevices = s.val() || {}; renderDeviceTable(); });
+      db.ref('firmware').on('value', s => { allFirmware = s.val() || {}; loadModelFw(); });
     });
 
     function renderDeviceTable() {
       const q = (document.getElementById('search_box').value || '').toLowerCase();
-      const filter = document.getElementById('filter_status').value;
+      const filterModel = document.getElementById('filter_model').value;
+      const filterStatus = document.getElementById('filter_status').value;
       const ids = Object.keys(allDevices);
       let total = ids.length, online = 0, locked = 0;
 
@@ -231,38 +233,43 @@
         const d = allDevices[id] || {};
         const info = d.info || {};
         const tel = d.telemetry || {};
+        const model = info.model || 'AUTO_DKH_S3';
+        const cat = window.getMaccaModelMeta(model);
         const on = isOnline(info.last_seen);
         const isLocked = (info.active === false);
         if (on) online++;
         if (isLocked) locked++;
 
-        if (filter === 'online' && !on) return;
-        if (filter === 'offline' && on) return;
-        if (filter === 'locked' && !isLocked) return;
-        if (filter === 'unclaimed' && info.owner_uid) return;
+        if (filterModel !== 'all' && model !== filterModel) return;
+        if (filterStatus === 'online' && !on) return;
+        if (filterStatus === 'offline' && on) return;
+        if (filterStatus === 'locked' && !isLocked) return;
+        if (filterStatus === 'unclaimed' && info.owner_uid) return;
 
-        const hay = (id + ' ' + (info.model || '') + ' ' + (info.owner_email || '')).toLowerCase();
+        const hay = (id + ' ' + model + ' ' + (info.owner_email || '')).toLowerCase();
         if (q && !hay.includes(q)) return;
 
         const stHtml = isLocked
           ? '<span class="badge b-lock">🔒 Đang khóa</span>'
           : (on ? '<span class="badge b-on">● Online</span>' : '<span class="badge b-off">○ Offline</span>');
 
-        const dkhStr = (typeof tel.dkh === 'number' && tel.dkh >= 0) ? `<b>${tel.dkh.toFixed(2)} dKH</b>` : '---';
-        const ownerStr = info.owner_email ? `<div>${info.owner_email}</div><div style="font-size:10px;color:#64748b;">${info.owner_uid || ''}</div>` : '<span style="color:#94a3b8;">Chưa ghép khách</span>';
+        const metricHtml = cat.formatAdmin(tel);
+        const ownerStr = info.owner_email
+          ? `<div>${info.owner_email}</div><div style="font-size:10px;color:#64748b;">${info.owner_uid || ''}</div>`
+          : '<span style="color:#94a3b8;">Chưa ghép khách</span>';
 
         rows.push(`<tr>
-          <td><b style="font-family:monospace; color:#38bdf8;">${id}</b><div style="font-size:11px; color:#94a3b8;">${info.model || 'AUTO_DKH_S3'}</div></td>
+          <td><b style="font-family:monospace; color:#38bdf8;">${id}</b><div style="font-size:11px; color:#94a3b8;">${cat.icon} ${cat.name} (${model})</div></td>
           <td>${stHtml}<div style="font-size:11px; color:#94a3b8; margin-top:3px;">${tel.status || ''}</div></td>
           <td>${ownerStr}</td>
-          <td>${dkhStr}<div style="font-size:11px; color:#94a3b8;">R:${(tel.reagent_rem||0).toFixed(0)}ml | KH:${(tel.dkh_rem||0).toFixed(0)}ml</div></td>
+          <td>${metricHtml}</td>
           <td><b>v${info.fw_version || '?'}</b><div style="font-size:11px; color:#94a3b8;">${info.ip || '-'} (${info.rssi || '-'}dBm)</div></td>
           <td>
             <div class="actions">
               <a class="btn btn-blue" target="_blank" href="./index.html?adminDevice=${encodeURIComponent(id)}">🎛 Điều khiển</a>
               <button class="btn ${isLocked ? 'btn-green' : 'btn-red'}" onclick="toggleLock('${id}', ${!isLocked})">${isLocked ? '🔓 Mở khóa' : '🔒 Khóa máy'}</button>
-              <button class="btn btn-orange" onclick="pushOtaToDevice('${id}', '${info.model || 'AUTO_DKH_S3'}')">⬆️ OTA</button>
-              <button class="btn btn-gray" onclick="openQrFor('${id}', '${info.model || 'AUTO_DKH_S3'}')">🏷️ QR</button>
+              <button class="btn btn-orange" onclick="pushOtaToDevice('${id}', '${model}')">⬆️ OTA</button>
+              <button class="btn btn-gray" onclick="openQrFor('${id}', '${model}')">🏷️ QR</button>
               ${info.owner_uid ? `<button class="btn btn-gray" onclick="forceUnlink('${id}', '${info.owner_uid}')">Gỡ chủ</button>` : ''}
             </div>
           </td>
@@ -277,13 +284,13 @@
     }
 
     function toggleLock(id, lockNow) {
-      const msg = lockNow ? `Khóa bảo hành máy ${id}? Máy sẽ ngưng tự đo & châm.` : `Mở khóa cho máy ${id} hoạt động lại?`;
+      const msg = lockNow ? `Khóa bảo hành máy ${id}?` : `Mở khóa cho máy ${id} hoạt động lại?`;
       if (!confirm(msg)) return;
       db.ref(`devices/${id}/info/active`).set(!lockNow);
     }
 
     async function forceUnlink(id, ownerUid) {
-      if (!confirm(`Gỡ quyền sở hữu của khách cũ trên máy ${id} để ghép cho khách mới?`)) return;
+      if (!confirm(`Gỡ quyền sở hữu trên máy ${id}? Màn hình OLED của máy sẽ tự bật lại mã QR.`)) return;
       await db.ref(`devices/${id}/info/owner_uid`).set('');
       await db.ref(`devices/${id}/info/owner_email`).set('');
       if (ownerUid) await db.ref(`users/${ownerUid}/devices/${id}`).remove();
@@ -296,11 +303,8 @@
         return;
       }
       if (!confirm(`Đẩy bản cập nhật v${fw.latest_version} xuống máy ${id}?`)) return;
-      db.ref(`devices/${id}/commands`).set({
-        action: 'OTA_UPDATE',
-        url: fw.bin_url,
-        cmd_id: String(Date.now())
-      }).then(() => alert('Đã gửi lệnh Cloud OTA thành công!'));
+      db.ref(`devices/${id}/commands`).set({ action: 'OTA_UPDATE', url: fw.bin_url, cmd_id: String(Date.now()) })
+        .then(() => alert('Đã gửi lệnh Cloud OTA thành công!'));
     }
 
     function loadModelFw() {
@@ -332,12 +336,25 @@
       const id = document.getElementById('qr_dev_id').value.trim().toUpperCase();
       const model = document.getElementById('qr_model').value.trim() || 'AUTO_DKH_S3';
       if (!id) return alert('Hãy nhập Mã máy trước!');
+      const cat = window.getMaccaModelMeta(model);
       document.getElementById('st_id').innerText = id;
-      document.getElementById('st_model').innerText = model;
-      document.getElementById('st_ap').innerText = `Wi-Fi cài lần đầu: MaccaReef_dKH_${id.slice(-4)} | MK: 12345678`;
+      document.getElementById('st_model').innerText = `${cat.name} (${model})`;
+      document.getElementById('st_ap').innerText = `Wi-Fi cài lần đầu: ${cat.apPrefix}${id.slice(-4)} | MK: 12345678`;
+
+      // Gan link truc tiep mo App + tu dien ma may khi khach quet bang Camera thuong hoac trong App
+      const baseUrl = window.location.href.replace(/admin\.html.*$/i, 'index.html');
+      const qrPayload = `${baseUrl}?claim=${encodeURIComponent(id)}`;
+
       const box = document.getElementById('qr_box');
       box.innerHTML = '';
-      new QRCode(box, { text: id, width: 170, height: 170, correctLevel: QRCode.CorrectLevel.M });
+      new QRCode(box, {
+        text: qrPayload,
+        width: 176,
+        height: 176,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
     }
   </script>
 </body>
