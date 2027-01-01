@@ -31,7 +31,8 @@ window.MACCA_MODELS.AUTO_DKH_S3 = {
         <div class="dkh-val" id="dkh_val">---</div>
         <div style="font-size:12px; color:#94a3b8; margin-bottom:3px;">Thuốc thử điểm đổi màu: <b id="dkh_ratio" style="color:#38bdf8;">---</b> ml</div>
         <div id="dkh_dosed_line" style="font-size:12px; margin-bottom:3px;">📊 Tổng châm kỳ gần nhất: <b id="dkh_dosed" style="color:#34d399;">0.0 ml</b> (<span id="dkh_split">0/0</span>)</div>
-        <div id="dkh_verify_badge" style="font-size:11px; color:#34d399; margin-bottom:8px;">🛡️ Test nâng cao: BẬT</div>
+        <div id="dkh_verify_badge" style="font-size:11px; color:#34d399; margin-bottom:3px;">🛡️ Test nâng cao: BẬT</div>
+        <div id="dkh_smooth_badge" style="font-size:11px; color:#38bdf8; margin-bottom:8px;">🎛️ Lọc mịn: BẬT</div>
 
         <!-- BANNER CHE DO MASTER (CHI HIEN KHI DA GHEP NOI THIET BI NGOAI VI) -->
         <div id="dash_master_box" class="hidden" style="background:rgba(14,165,233,0.14); border:1.5px solid #38bdf8; border-radius:10px; padding:10px 12px; margin:10px 0; text-align:left;">
@@ -310,6 +311,23 @@ window.MACCA_MODELS.AUTO_DKH_S3 = {
             </label>
           </div>
 
+          <div class="verify-box" style="flex-direction:column; align-items:stretch; background:rgba(14,165,233,0.08); border-color:rgba(56,189,248,0.35);">
+            <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
+              <div>
+                <div style="font-size:13px; font-weight:700; color:#38bdf8;">🎛️ Bộ lọc làm mịn (Triệt tiêu sai số cơ học)</div>
+                <div style="font-size:11px; color:#94a3b8;">Giữ mốc cũ khi độ lệch ml nằm trong ngưỡng sai số bơm</div>
+              </div>
+              <label class="switch" style="margin:0;">
+                <input type="checkbox" id="sm_en_chk" checked>
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:8px;">
+              <div class="form-group" style="flex:1; margin:0;"><label style="font-size:11px;">Ngưỡng sai số (± ml):</label><input type="number" id="sm_err_ml" step="0.01" min="0.01" max="0.30" value="0.06"></div>
+              <div class="form-group" style="flex:1; margin:0;"><label style="font-size:11px;">Tỷ lệ giữ mốc cũ (%):</label><input type="number" id="sm_old_pct" step="1" min="0" max="99" value="90"></div>
+            </div>
+          </div>
+
           <div class="form-group"><label>Mức dKH mong muốn (cũng gửi sang máy Master-Slave):</label><input type="number" id="target" step="0.1"></div>
           <div class="form-group"><label>Tổng thể tích nước hồ (Lít):</label><input type="number" id="volume" step="1"></div>
           <div class="form-group"><label>Định lượng dung dịch (ml/1dKH/100L):</label><input type="number" id="concentration" step="0.1"></div>
@@ -452,6 +470,11 @@ window.MACCA_MODELS.AUTO_DKH_S3 = {
     const qInput = document.getElementById('dkh_ai_base_quick');
     if (qInput && document.activeElement !== qInput) qInput.value = (d.ai_base_ml || 0).toFixed(1);
     setT('dkh_verify_badge', d.adv_verify ? '🛡️ Test nâng cao: BẬT' : '🛡️ Test nâng cao: TẮT');
+    const smEn = (d.sm_en !== false);
+    const smPct = Number(d.sm_old_pct ?? 90);
+    const smErr = Number(d.sm_err_ml ?? 0.06);
+    const smNote = d.sm_note ? ` • ${d.sm_note}` : '';
+    setT('dkh_smooth_badge', smEn ? `🎛️ Lọc mịn: BẬT (${smPct}/${100-smPct} | ±${smErr.toFixed(2)}ml)${smNote}` : '🎛️ Lọc mịn: TẮT');
     setT('dkh_status', d.status || 'Sẵn sàng');
     setT('dkh_srvTime', '🕰️ ' + (d.time || '--:--'));
 
@@ -580,6 +603,10 @@ window.MACCA_MODELS.AUTO_DKH_S3 = {
     const lbl = document.getElementById('verify_state_lbl');
     if (chk) chk.checked = !!d.adv_verify;
     if (lbl) { lbl.innerText = d.adv_verify ? 'ĐANG BẬT' : 'ĐANG TẮT'; lbl.style.color = d.adv_verify ? '#34d399' : '#f87171'; }
+    const smChk = document.getElementById('sm_en_chk');
+    if (smChk && d.sm_en !== undefined) smChk.checked = !!d.sm_en;
+    setV('sm_err_ml', d.sm_err_ml !== undefined ? Number(d.sm_err_ml).toFixed(2) : '0.06');
+    setV('sm_old_pct', d.sm_old_pct !== undefined ? d.sm_old_pct : 90);
   },
 
   onHistory(data) {
@@ -835,6 +862,9 @@ window.MACCA_MODELS.AUTO_DKH_S3 = {
       action: 'SET_CONFIG',
       target: num('target'), volume: num('volume'), concentration: num('concentration'),
       ai_base_ml: num('ai_base_ml'), adv_verify: document.getElementById('adv_verify_chk').checked,
+      sm_en: document.getElementById('sm_en_chk') ? document.getElementById('sm_en_chk').checked : true,
+      sm_err_ml: num('sm_err_ml') || 0.06,
+      sm_old_pct: parseInt(document.getElementById('sm_old_pct')?.value) || 90,
       auto_dose: document.getElementById('auto_dose_chk') ? document.getElementById('auto_dose_chk').checked : true,
       water_ml: num('water_ml'), reagent_ml: num('reagent_ml'),
       dkh_max: num('dkh_max'), reagent_max: num('reagent_max'), waste_max: num('waste_max'),
