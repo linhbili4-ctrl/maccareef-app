@@ -101,6 +101,33 @@ window.MACCA_CATALOG = {
       return `<b>NO3: ${no3} | PO4: ${po4}</b><div style="font-size:11px;color:#94a3b8;">${t.time || ""}</div>`;
     }
   },
+  AUTO_NO3_PO4_DOSE: {
+    name: "Auto N-P + Dose Cân Bằng",
+    badge: "N-P Cân Bằng",
+    icon: "⚖️",
+    apPrefix: "MaccaReef_NPD_",
+    formatHome(t) {
+      const no3 = (typeof t.no3 === "number" && t.no3 >= 0) ? t.no3.toFixed(1) : "--";
+      const po4 = (typeof t.po4 === "number" && t.po4 >= 0) ? t.po4.toFixed(2) : "--";
+      let sub = t.status || "Sẵn sàng";
+      if (t.auto_dose === false) sub = "💧 Chỉ đo (Auto Dose TẮT)";
+      else if (t.no3_plan_act || t.po4_plan_act) {
+        const p = [];
+        if (t.no3_plan_act) p.push(`N ${t.lat_dn_up ? "↑" : "↓"}${Number(t.lat_dn || 0).toFixed(1)}ml`);
+        if (t.po4_plan_act) p.push(`P ${t.lat_dp_up ? "↑" : "↓"}${Number(t.lat_dp || 0).toFixed(1)}ml`);
+        sub = "⚖️ Đang chia liều: " + p.join(" • ");
+      }
+      return { main: `${no3} / ${po4}`, unit: "NO3 · PO4", sub };
+    },
+    formatAdmin(t) {
+      const no3 = (typeof t.no3 === "number" && t.no3 >= 0) ? t.no3.toFixed(1) : "--";
+      const po4 = (typeof t.po4 === "number" && t.po4 >= 0) ? t.po4.toFixed(2) : "--";
+      const dn = `${t.lat_dn_up ? "↑" : "↓"}${Number(t.lat_dn || 0).toFixed(1)}`;
+      const dp = `${t.lat_dp_up ? "↑" : "↓"}${Number(t.lat_dp || 0).toFixed(1)}`;
+      const tag = (t.auto_dose === false) ? "Dose OFF" : `N:${dn} P:${dp}ml`;
+      return `<b>NO3: ${no3} | PO4: ${po4}</b><div style="font-size:11px;color:#94a3b8;">${tag}</div>`;
+    }
+  },
   AUTO_DOSE_2CH: {
     name: "Bơm Dose 2 Đầu",
     badge: "Dosing 2CH",
