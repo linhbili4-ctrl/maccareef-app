@@ -323,9 +323,10 @@ window.MACCA_MODELS.AUTO_DKH_S3 = {
               </label>
             </div>
             <div style="display:flex; gap:8px; margin-top:8px;">
-              <div class="form-group" style="flex:1; margin:0;"><label style="font-size:11px;">Ngưỡng sai số (± ml):</label><input type="number" id="sm_err_ml" step="0.01" min="0.01" max="0.30" value="0.06"></div>
+              <div class="form-group" style="flex:1; margin:0;"><label style="font-size:11px;">Ngưỡng sai số (± ml):</label><input type="number" id="sm_err_ml" step="0.01" min="0.00" max="0.50" value="0.06"></div>
               <div class="form-group" style="flex:1; margin:0;"><label style="font-size:11px;">Tỷ lệ giữ mốc cũ (%):</label><input type="number" id="sm_old_pct" step="1" min="0" max="99" value="90"></div>
             </div>
+            <button class="btn btn-primary" style="margin:8px 0 0 0; padding:8px; font-size:12px;" onclick="MACCA_MODELS.AUTO_DKH_S3.saveSmoothQuick()">💾 LƯU RIÊNG BỘ LỌC LÀM MỊN</button>
           </div>
 
           <div class="form-group"><label>Mức dKH mong muốn (cũng gửi sang máy Master-Slave):</label><input type="number" id="target" step="0.1"></div>
@@ -854,8 +855,18 @@ window.MACCA_MODELS.AUTO_DKH_S3 = {
     document.getElementById('real_dkh_input').value = '';
   },
 
+  saveSmoothQuick() {
+    const rawErr = String(document.getElementById('sm_err_ml')?.value || '').replace(',', '.');
+    const sm_err_ml = parseFloat(rawErr);
+    const sm_old_pct = parseInt(document.getElementById('sm_old_pct')?.value);
+    const sm_en = document.getElementById('sm_en_chk') ? !!document.getElementById('sm_en_chk').checked : true;
+    if (isNaN(sm_err_ml) || sm_err_ml < 0 || sm_err_ml > 0.5) return alert('Nhập ngưỡng sai số từ 0.00 đến 0.50 ml!');
+    if (isNaN(sm_old_pct) || sm_old_pct < 0 || sm_old_pct > 99) return alert('Nhập tỷ lệ giữ mốc cũ từ 0 đến 99%!');
+    this.cmd({ action: 'SET_SMOOTH', sm_en, sm_err_ml, sm_old_pct }, `🎛️ Đã lưu Bộ lọc làm mịn (${sm_old_pct}/${100 - sm_old_pct} | ±${sm_err_ml.toFixed(2)} ml)!`);
+  },
+
   saveConfig() {
-    const num = (id) => parseFloat(document.getElementById(id).value);
+    const num = (id) => parseFloat(String(document.getElementById(id).value || '').replace(',', '.'));
     let pr_reag = num('prime_reag_sec'), rec_reag = num('reclaim_reag_sec');
     if (pr_reag <= rec_reag) { pr_reag = rec_reag + 0.4; document.getElementById('prime_reag_sec').value = pr_reag.toFixed(1); }
     this.cmd({
@@ -863,8 +874,8 @@ window.MACCA_MODELS.AUTO_DKH_S3 = {
       target: num('target'), volume: num('volume'), concentration: num('concentration'),
       ai_base_ml: num('ai_base_ml'), adv_verify: document.getElementById('adv_verify_chk').checked,
       sm_en: document.getElementById('sm_en_chk') ? document.getElementById('sm_en_chk').checked : true,
-      sm_err_ml: num('sm_err_ml') || 0.06,
-      sm_old_pct: parseInt(document.getElementById('sm_old_pct')?.value) || 90,
+      sm_err_ml: Number.isFinite(num('sm_err_ml')) ? num('sm_err_ml') : 0.06,
+      sm_old_pct: Number.isFinite(parseInt(document.getElementById('sm_old_pct')?.value)) ? parseInt(document.getElementById('sm_old_pct').value) : 90,
       auto_dose: document.getElementById('auto_dose_chk') ? document.getElementById('auto_dose_chk').checked : true,
       water_ml: num('water_ml'), reagent_ml: num('reagent_ml'),
       dkh_max: num('dkh_max'), reagent_max: num('reagent_max'), waste_max: num('waste_max'),
