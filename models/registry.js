@@ -1,6 +1,12 @@
 // =================================================================
-// DANH MUC HE SINH THAI DA DONG MAY - MACCAREEF CLOUD
-// Khi co dong may moi, them 1 muc vao MACCA_CATALOG va tao file models/<ten>.js
+// DANH MUC HE SINH THAI DA DONG MAY (7 DONG SAN PHAM) - MACCAREEF CLOUD
+// 1. AUTO_DKH_S3       (May do & cham dKH)
+// 2. CARX_PH_S3        (pH Controller Lo Canxi)
+// 3. AUTO_ROLLER_S3    (Loc cuon bong tu dong)
+// 4. AUTO_3IN1_CAMGKH  (May Auto 3-in-1 KH/Ca/Mg)
+// 5. AUTO_NO3_PO4      (May do quang hoc NO3/PO4)
+// 6. AUTO_DOSE_2CH     (Bom cham tu dong 2 dau)
+// 7. AUTO_DOSE_4CH     (Bom cham tu dong 4 dau)
 // =================================================================
 window.MACCA_MODELS = window.MACCA_MODELS || {};
 
@@ -23,64 +29,6 @@ window.MACCA_CATALOG = {
       return `${dkh} <span style="font-size:10px;color:#38bdf8;">[${tag}]</span><div style="font-size:11px;color:#94a3b8;">R:${(t.reagent_rem||0).toFixed(0)}ml | B4:${(t.dkh_rem||0).toFixed(0)}ml</div>`;
     }
   },
-  AUTO_NO3_PO4: {
-    name: "Auto NO3 / PO4",
-    badge: "Đo Quang Học",
-    icon: "🔬",
-    apPrefix: "MaccaReef_NP_",
-    formatHome(t) {
-      const no3 = (typeof t.no3 === "number" && t.no3 >= 0) ? t.no3.toFixed(1) : "--";
-      const po4 = (typeof t.po4 === "number" && t.po4 >= 0) ? t.po4.toFixed(2) : "--";
-      return { main: `${no3} / ${po4}`, unit: "NO3 · PO4", sub: t.status || "Chưa có dữ liệu" };
-    },
-    formatAdmin(t) {
-      const no3 = (typeof t.no3 === "number" && t.no3 >= 0) ? t.no3.toFixed(1) : "--";
-      const po4 = (typeof t.po4 === "number" && t.po4 >= 0) ? t.po4.toFixed(2) : "--";
-      return `<b>NO3: ${no3} | PO4: ${po4}</b><div style="font-size:11px;color:#94a3b8;">${t.time || ""}</div>`;
-    }
-  },
-  AUTO_DOSE_4CH: {
-    name: "Auto Dose 4 Kênh",
-    badge: "Bơm Châm 4CH",
-    icon: "🧪",
-    apPrefix: "MaccaReef_D4_",
-    formatHome(t) {
-      const sum = ((t.ch1_today||0)+(t.ch2_today||0)+(t.ch3_today||0)+(t.ch4_today||0)).toFixed(1);
-      return { main: sum, unit: "ml/ngày (4 kênh)", sub: t.status || "Đang hoạt động" };
-    },
-    formatAdmin(t) {
-      return `<b>${(t.ch1_today||0).toFixed(1)} / ${(t.ch2_today||0).toFixed(1)} / ${(t.ch3_today||0).toFixed(1)} / ${(t.ch4_today||0).toFixed(1)} ml</b>`;
-    }
-  },
-  AUTO_ROLLER_S3: {
-    name: "Lọc Cuộn Tự Động",
-    badge: "Fleece Roller",
-    icon: "🧻",
-    apPrefix: "MaccaReef_RL_",
-    formatHome(t) {
-      const pct = (typeof t.roll_remain_pct === "number") ? t.roll_remain_pct.toFixed(0) : "--";
-      return { main: `${pct}%`, unit: "cuộn bông còn", sub: t.status || "Đang trực phao" };
-    },
-    formatAdmin(t) {
-      const pct = (typeof t.roll_remain_pct === "number") ? t.roll_remain_pct.toFixed(0) + "%" : "---";
-      return `<b>Cuộn bông: ${pct}</b><div style="font-size:11px;color:#94a3b8;">Cuộn hôm nay: ${t.motor_runs_today || 0} lần</div>`;
-    }
-  },
-  AUTO_3IN1_CAMGKH: {
-    name: "Auto 3-in-1 Ca/Mg/KH",
-    badge: "3 trong 1",
-    icon: "⚗️",
-    apPrefix: "MaccaReef_3in1_",
-    formatHome(t) {
-      const kh = (typeof t.kh === "number" && t.kh >= 0) ? t.kh.toFixed(2) : "--";
-      const ca = (typeof t.ca === "number" && t.ca >= 0) ? t.ca.toFixed(0) : "--";
-      const mg = (typeof t.mg === "number" && t.mg >= 0) ? t.mg.toFixed(0) : "--";
-      return { main: `${kh} | ${ca} | ${mg}`, unit: "KH·Ca·Mg", sub: t.status || "Sẵn sàng" };
-    },
-    formatAdmin(t) {
-      return `<b>KH:${t.kh ?? "--"} | Ca:${t.ca ?? "--"} | Mg:${t.mg ?? "--"}</b>`;
-    }
-  },
   CARX_PH_S3: {
     name: "CaRx pH Controller",
     badge: "Lò Canxi pH",
@@ -100,6 +48,85 @@ window.MACCA_CATALOG = {
       const kh = (t.master_has && t.master_kh > 0) ? ` | KH:${t.master_kh.toFixed(2)}` : "";
       return `<b>pH: ${ph}</b> (${co2})<div style="font-size:11px;color:#94a3b8;">Bơm: ${fl} ml/p${kh}</div>`;
     }
+  },
+  AUTO_ROLLER_S3: {
+    name: "Lọc Cuộn Tự Động",
+    badge: "Fleece Roller",
+    icon: "🧻",
+    apPrefix: "MaccaReef_RL_",
+    formatHome(t) {
+      const pct = (typeof t.roll_remain_pct === "number") ? `${t.roll_remain_pct.toFixed(0)}%` : "---";
+      const runs = t.runs_today ?? t.motor_runs_today ?? 0;
+      const pause = (t.pause_rem_s > 0) ? `⏸ Nghỉ ăn (${Math.ceil(t.pause_rem_s/60)}p)` : `Cuộn hôm nay: ${runs} lần`;
+      return { main: pct, unit: "cuộn bông", sub: t.is_jam ? "🚨 Kẹt bông / Hết cuộn!" : pause };
+    },
+    formatAdmin(t) {
+      const pct = (typeof t.roll_remain_pct === "number") ? `${t.roll_remain_pct.toFixed(0)}%` : "---";
+      const runs = t.runs_today ?? t.motor_runs_today ?? 0;
+      return `<b>Còn ${pct}</b> (${(t.used_m||0).toFixed(1)}m)<div style="font-size:11px;color:#94a3b8;">Hôm nay: ${runs} lần | Phao: ${t.float_high ? "CAO" : "THẤP"}</div>`;
+    }
+  },
+  AUTO_3IN1_CAMGKH: {
+    name: "Auto 3-in-1 KH/Ca/Mg",
+    badge: "3 trong 1",
+    icon: "⚗️",
+    apPrefix: "MaccaReef_3in1_",
+    formatHome(t) {
+      const kh = (typeof t.kh === "number" && t.kh >= 0) ? t.kh.toFixed(2) : "--";
+      const ca = (typeof t.ca === "number" && t.ca >= 0) ? t.ca.toFixed(0) : "--";
+      const mg = (typeof t.mg === "number" && t.mg >= 0) ? t.mg.toFixed(0) : "--";
+      return { main: `${kh} · ${ca} · ${mg}`, unit: "KH·Ca·Mg", sub: t.status || "Sẵn sàng" };
+    },
+    formatAdmin(t) {
+      const kh = (typeof t.kh === "number" && t.kh >= 0) ? t.kh.toFixed(2) : "--";
+      const ca = (typeof t.ca === "number" && t.ca >= 0) ? t.ca.toFixed(0) : "--";
+      const mg = (typeof t.mg === "number" && t.mg >= 0) ? t.mg.toFixed(0) : "--";
+      return `<b>KH:${kh} | Ca:${ca} | Mg:${mg}</b><div style="font-size:11px;color:#94a3b8;">${t.time || ""}</div>`;
+    }
+  },
+  AUTO_NO3_PO4: {
+    name: "Auto N-P (NO3 / PO4)",
+    badge: "Đo Quang Học",
+    icon: "🔬",
+    apPrefix: "MaccaReef_NP_",
+    formatHome(t) {
+      const no3 = (typeof t.no3 === "number" && t.no3 >= 0) ? t.no3.toFixed(1) : "--";
+      const po4 = (typeof t.po4 === "number" && t.po4 >= 0) ? t.po4.toFixed(2) : "--";
+      return { main: `${no3} / ${po4}`, unit: "NO3 · PO4", sub: t.status || "Sẵn sàng" };
+    },
+    formatAdmin(t) {
+      const no3 = (typeof t.no3 === "number" && t.no3 >= 0) ? t.no3.toFixed(1) : "--";
+      const po4 = (typeof t.po4 === "number" && t.po4 >= 0) ? t.po4.toFixed(2) : "--";
+      return `<b>NO3: ${no3} | PO4: ${po4}</b><div style="font-size:11px;color:#94a3b8;">${t.time || ""}</div>`;
+    }
+  },
+  AUTO_DOSE_2CH: {
+    name: "Bơm Dose 2 Đầu",
+    badge: "Dosing 2CH",
+    icon: "🧪",
+    apPrefix: "MaccaReef_D2_",
+    formatHome(t) {
+      const sum = ((t.ch1_today||0) + (t.ch2_today||0)).toFixed(1);
+      const tgt = ((t.ch1_daily||0) + (t.ch2_daily||0)).toFixed(1);
+      return { main: sum, unit: `/ ${tgt} ml`, sub: `K1:${(t.ch1_today||0).toFixed(1)} | K2:${(t.ch2_today||0).toFixed(1)} ml` };
+    },
+    formatAdmin(t) {
+      return `<b>K1:${(t.ch1_today||0).toFixed(1)} | K2:${(t.ch2_today||0).toFixed(1)} ml</b><div style="font-size:11px;color:#94a3b8;">Bình: ${(t.ch1_rem||0).toFixed(0)} / ${(t.ch2_rem||0).toFixed(0)} ml</div>`;
+    }
+  },
+  AUTO_DOSE_4CH: {
+    name: "Bơm Dose 4 Đầu",
+    badge: "Dosing 4CH",
+    icon: "🧪",
+    apPrefix: "MaccaReef_D4_",
+    formatHome(t) {
+      const sum = ((t.ch1_today||0)+(t.ch2_today||0)+(t.ch3_today||0)+(t.ch4_today||0)).toFixed(1);
+      const tgt = ((t.ch1_daily||0)+(t.ch2_daily||0)+(t.ch3_daily||0)+(t.ch4_daily||0)).toFixed(1);
+      return { main: sum, unit: `/ ${tgt} ml`, sub: `4 Kênh: ${(t.ch1_today||0).toFixed(0)}/${(t.ch2_today||0).toFixed(0)}/${(t.ch3_today||0).toFixed(0)}/${(t.ch4_today||0).toFixed(0)} ml` };
+    },
+    formatAdmin(t) {
+      return `<b>${(t.ch1_today||0).toFixed(1)} / ${(t.ch2_today||0).toFixed(1)} / ${(t.ch3_today||0).toFixed(1)} / ${(t.ch4_today||0).toFixed(1)} ml</b><div style="font-size:11px;color:#94a3b8;">4 kênh hoạt động</div>`;
+    }
   }
 };
 
@@ -109,12 +136,8 @@ window.getMaccaModelMeta = function(model) {
     badge: "IoT Cloud",
     icon: "📡",
     apPrefix: "MaccaReef_",
-    formatHome(t) {
-      return { main: "Online", unit: "", sub: t.status || "Thiết bị mới" };
-    },
-    formatAdmin(t) {
-      return `<span style="color:#cbd5e1;">${t.status || "Đang hoạt động"}</span>`;
-    }
+    formatHome(t) { return { main: "Online", unit: "", sub: t.status || "Thiết bị mới" }; },
+    formatAdmin(t) { return `<span style="color:#cbd5e1;">${t.status || "Đang hoạt động"}</span>`; }
   };
 };
 
