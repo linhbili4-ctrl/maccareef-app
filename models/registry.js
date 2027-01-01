@@ -109,10 +109,12 @@ window.MACCA_CATALOG = {
     formatHome(t) {
       const sum = ((t.ch1_today||0) + (t.ch2_today||0)).toFixed(1);
       const tgt = ((t.ch1_daily||0) + (t.ch2_daily||0)).toFixed(1);
-      return { main: sum, unit: `/ ${tgt} ml`, sub: `K1:${(t.ch1_today||0).toFixed(1)} | K2:${(t.ch2_today||0).toFixed(1)} ml` };
+      const sub = t.cloud_master ? `🔗 Slave (${t.cm_sum || 'Master'})` : `K1:${(t.ch1_today||0).toFixed(1)} | K2:${(t.ch2_today||0).toFixed(1)} ml`;
+      return { main: sum, unit: `/ ${tgt} ml`, sub };
     },
     formatAdmin(t) {
-      return `<b>K1:${(t.ch1_today||0).toFixed(1)} | K2:${(t.ch2_today||0).toFixed(1)} ml</b><div style="font-size:11px;color:#94a3b8;">Bình: ${(t.ch1_rem||0).toFixed(0)} / ${(t.ch2_rem||0).toFixed(0)} ml</div>`;
+      const sub = t.cloud_master ? `<span style="color:#34d399;">🔗 Slave (${t.cm_sum || 'Master'})</span>` : `Bình: ${(t.ch1_rem||0).toFixed(0)} / ${(t.ch2_rem||0).toFixed(0)} ml`;
+      return `<b>K1:${(t.ch1_today||0).toFixed(1)} | K2:${(t.ch2_today||0).toFixed(1)} ml</b><div style="font-size:11px;color:#94a3b8;">${sub}</div>`;
     }
   },
   AUTO_DOSE_4CH: {
