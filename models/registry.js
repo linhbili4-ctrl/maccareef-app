@@ -92,7 +92,8 @@ window.MACCA_CATALOG = {
     formatHome(t) {
       const no3 = (typeof t.no3 === "number" && t.no3 >= 0) ? t.no3.toFixed(1) : "--";
       const po4 = (typeof t.po4 === "number" && t.po4 >= 0) ? t.po4.toFixed(2) : "--";
-      return { main: `${no3} / ${po4}`, unit: "NO3 · PO4", sub: t.status || "Sẵn sàng" };
+      const sub = t.ext_linked ? `🔗 Master → ${t.ext_name || t.ext_id}` : (t.status || "Sẵn sàng");
+      return { main: `${no3} / ${po4}`, unit: "NO3 · PO4", sub };
     },
     formatAdmin(t) {
       const no3 = (typeof t.no3 === "number" && t.no3 >= 0) ? t.no3.toFixed(1) : "--";
@@ -122,10 +123,12 @@ window.MACCA_CATALOG = {
     formatHome(t) {
       const sum = ((t.ch1_today||0)+(t.ch2_today||0)+(t.ch3_today||0)+(t.ch4_today||0)).toFixed(1);
       const tgt = ((t.ch1_daily||0)+(t.ch2_daily||0)+(t.ch3_daily||0)+(t.ch4_daily||0)).toFixed(1);
-      return { main: sum, unit: `/ ${tgt} ml`, sub: `4 Kênh: ${(t.ch1_today||0).toFixed(0)}/${(t.ch2_today||0).toFixed(0)}/${(t.ch3_today||0).toFixed(0)}/${(t.ch4_today||0).toFixed(0)} ml` };
+      const sub = t.cloud_master ? `🔗 Slave (${t.cm_sum || 'Master'})` : `4 Kênh: ${(t.ch1_today||0).toFixed(0)}/${(t.ch2_today||0).toFixed(0)}/${(t.ch3_today||0).toFixed(0)}/${(t.ch4_today||0).toFixed(0)} ml`;
+      return { main: sum, unit: `/ ${tgt} ml`, sub };
     },
     formatAdmin(t) {
-      return `<b>${(t.ch1_today||0).toFixed(1)} / ${(t.ch2_today||0).toFixed(1)} / ${(t.ch3_today||0).toFixed(1)} / ${(t.ch4_today||0).toFixed(1)} ml</b><div style="font-size:11px;color:#94a3b8;">4 kênh hoạt động</div>`;
+      const sub = t.cloud_master ? `<span style="color:#34d399;">🔗 Slave (${t.cm_sum || 'Master'})</span>` : `4 kênh hoạt động`;
+      return `<b>${(t.ch1_today||0).toFixed(1)} / ${(t.ch2_today||0).toFixed(1)} / ${(t.ch3_today||0).toFixed(1)} / ${(t.ch4_today||0).toFixed(1)} ml</b><div style="font-size:11px;color:#94a3b8;">${sub}</div>`;
     }
   }
 };

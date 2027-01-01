@@ -168,16 +168,37 @@ window.MACCA_MODELS.AUTO_DKH_S3 = {
           <!-- TRANG THAI DA KET NOI -->
           <div id="ext_linked_box" class="hidden" style="background:rgba(16,185,129,0.12); border:1.5px solid #10b981; border-radius:10px; padding:12px; margin-bottom:10px;">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-              <span style="font-size:13px; font-weight:800; color:#34d399;">🟢 ĐÃ KẾT NỐI MASTER &rarr; SLAVE</span>
+              <span id="ext_mode_title" style="font-size:13px; font-weight:800; color:#34d399;">🟢 ĐÃ KẾT NỐI MASTER &rarr; SLAVE</span>
               <span id="ext_model_badge" class="model-pill">CARX_PH_S3</span>
             </div>
             <div style="font-size:15px; font-weight:800; color:#f8fafc; margin-top:6px;" id="ext_cur_name">---</div>
             <div style="font-size:11px; color:#cbd5e1; font-family:monospace; margin-top:2px;" id="ext_cur_addr">---</div>
             <div style="font-size:11px; color:#94a3b8; margin-top:6px;">
-              Trạng thái gửi dKH: <b id="ext_cur_push_st" style="color:#38bdf8;">---</b> (<span id="ext_cur_push_t">--:--</span>)
+              Trạng thái gửi lệnh: <b id="ext_cur_push_st" style="color:#38bdf8;">---</b> (<span id="ext_cur_push_t">--:--</span>)
             </div>
+
+            <!-- KHUNG CHON KENH BOM TRUC TIEP (CHI HIEN KHI GHEP VOI BOM DOSE 4/2 DAU - CO CHE 2) -->
+            <div id="ext_doser_ch_box" class="hidden" style="background:rgba(15,23,42,0.65); border:1px solid rgba(56,189,248,0.4); border-radius:9px; padding:10px; margin-top:10px;">
+              <div style="font-size:12px; font-weight:700; color:#38bdf8; margin-bottom:6px;">🎯 Cơ chế 2: Máy KH Master trực tiếp điều khiển 1 đầu bơm</div>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <select id="ext_kh_ch_sel" style="flex:1;">
+                  <option value="1">Đầu Bơm 1 (Kênh 1)</option>
+                  <option value="2">Đầu Bơm 2 (Kênh 2)</option>
+                  <option value="3" selected>Đầu Bơm 3 (Kênh 3)</option>
+                  <option value="4">Đầu Bơm 4 (Kênh 4)</option>
+                </select>
+                <button class="btn-ctrl" style="background:#10b981; padding:9px 12px;" onclick="MACCA_MODELS.AUTO_DKH_S3.saveExtChannel()">💾 Lưu kênh</button>
+              </div>
+              <div style="display:flex; gap:6px; align-items:center; margin-top:8px;">
+                <span style="font-size:11px; color:#cbd5e1;">Test châm từ xa:</span>
+                <input type="number" id="ext_test_ml" value="1.0" step="0.1" min="0.1" max="50" style="width:66px; text-align:center; padding:6px;">
+                <span style="font-size:11px;">ml</span>
+                <button class="btn-ctrl btn-on" style="flex:1; padding:7px;" onclick="MACCA_MODELS.AUTO_DKH_S3.testRemoteDose()">💧 Châm thử</button>
+              </div>
+            </div>
+
             <div style="display:flex; gap:8px; margin-top:10px;">
-              <button class="btn btn-primary" style="margin:0; flex:1; padding:10px;" onclick="MACCA_MODELS.AUTO_DKH_S3.cmd({action:'EXT_PUSH_NOW'}, '📤 Đã gửi kết quả dKH sang thiết bị ngoại vi!')">📤 Gửi dKH ngay</button>
+              <button id="ext_push_btn" class="btn btn-primary" style="margin:0; flex:1; padding:10px;" onclick="MACCA_MODELS.AUTO_DKH_S3.cmd({action:'EXT_PUSH_NOW'}, '📤 Đã đồng bộ tín hiệu sang thiết bị ngoại vi!')">📤 Gửi / Đồng bộ ngay</button>
               <button class="btn btn-red" style="margin:0; flex:1; padding:10px;" onclick="MACCA_MODELS.AUTO_DKH_S3.unlinkExternal()">🔌 Ngắt kết nối</button>
             </div>
           </div>
@@ -445,8 +466,9 @@ window.MACCA_MODELS.AUTO_DKH_S3 = {
     setW('bar_dkh', (kRem / kMx) * 100);
     setW('bar_waste', (wRem / wMx) * 100);
 
-    // Cap nhat che do Auto Dose KH & Lien ket Ngoai Vi (Master-Slave)
+    // Cap nhat che do Auto Dose KH & Lien ket Ngoai Vi (Co che 2 cho Bom Dose & Master KH cho CaRx)
     const linked = !!d.ext_linked;
+    const isDoser = linked && (!!d.ext_is_doser || /DOSE/i.test(d.ext_model || ''));
     const autoDose = (d.auto_dose !== false);
     this._extLinked = linked;
 
@@ -456,12 +478,13 @@ window.MACCA_MODELS.AUTO_DKH_S3 = {
     const dosedLine = document.getElementById('dkh_dosed_line');
 
     if (dashMaster) dashMaster.classList.toggle('hidden', !linked);
-    if (dashAuto) dashAuto.classList.toggle('hidden', linked);
+    // Khi noi Bom Dose (Co che 2): Giu cong tac Auto Dose, hop AI & dong tong cham bu de Master tinh & dieu khien kenh KH!
+    if (dashAuto) dashAuto.classList.toggle('hidden', linked && !isDoser);
     if (dashAi) {
-      dashAi.classList.toggle('hidden', linked);
+      dashAi.classList.toggle('hidden', linked && !isDoser);
       dashAi.style.opacity = autoDose ? '1' : '0.45';
     }
-    if (dosedLine) dosedLine.classList.toggle('hidden', linked);
+    if (dosedLine) dosedLine.classList.toggle('hidden', linked && !isDoser);
 
     const adChk = document.getElementById('auto_dose_chk');
     const adLbl = document.getElementById('autodose_state_lbl');
@@ -489,12 +512,14 @@ window.MACCA_MODELS.AUTO_DKH_S3 = {
 
     if (linked) {
       const extLabel = d.ext_name || d.ext_id || d.ext_ip || 'Thiết bị ngoại vi';
-      setT('dash_ext_name', extLabel);
+      const chNum = Number(d.ext_ch || 3);
+      setT('dash_ext_name', isDoser ? `${extLabel} (Kênh ${chNum})` : extLabel);
       setT('dash_ext_push', `${d.ext_push_st || 'Chưa gửi'}${d.ext_push_t ? ' (' + d.ext_push_t + ')' : ''}`);
       const indepToday = Number(d.indep_today || 0);
       const indepDaily = Number(d.indep_daily || 0);
       setT('dash_indep_info', `${indepName} — ${d.indep_en ? `${indepToday.toFixed(1)}/${indepDaily.toFixed(1)} ml/ngày` : 'Lịch đang TẮT'}`);
 
+      setT('ext_mode_title', isDoser ? `🟢 MASTER TRỰC TIẾP → KÊNH ${chNum}` : '🟢 ĐÃ KẾT NỐI MASTER → SLAVE');
       setT('ext_cur_name', extLabel);
       setT('ext_model_badge', d.ext_model || 'EXTERNAL');
       const addrParts = [];
@@ -503,6 +528,13 @@ window.MACCA_MODELS.AUTO_DKH_S3 = {
       setT('ext_cur_addr', addrParts.join(' • ') || '---');
       setT('ext_cur_push_st', d.ext_push_st || 'Chưa gửi');
       setT('ext_cur_push_t', d.ext_push_t || '--:--');
+
+      const chBox = document.getElementById('ext_doser_ch_box');
+      if (chBox) chBox.classList.toggle('hidden', !isDoser);
+      const chSel = document.getElementById('ext_kh_ch_sel');
+      if (chSel && document.activeElement !== chSel && d.ext_ch) chSel.value = String(d.ext_ch);
+      const pBtn = document.getElementById('ext_push_btn');
+      if (pBtn) pBtn.innerText = isDoser ? '🔄 Đồng bộ liên kết' : '📤 Gửi dKH ngay';
 
       // Cap nhat bang Bom 4 Doc Lap
       setT('indep_today_lbl', `${indepToday.toFixed(2)} / ${indepDaily.toFixed(1)} ml`);
@@ -648,8 +680,9 @@ window.MACCA_MODELS.AUTO_DKH_S3 = {
       }
 
       // Sap xep uu tien may pH Controller Lo Canxi (CARX_PH_S3) len dau
+      const isPriority = (c) => /CARX|PH|DOSE/i.test(c.model + ' ' + c.name);
       const isPhCtrl = (c) => /CARX|PH/i.test(c.model + ' ' + c.name);
-      candidates.sort((a, b) => (isPhCtrl(b) ? 1 : 0) - (isPhCtrl(a) ? 1 : 0) || (b.online ? 1 : 0) - (a.online ? 1 : 0));
+      candidates.sort((a, b) => (isPriority(b) ? 1 : 0) - (isPriority(a) ? 1 : 0) || (b.online ? 1 : 0) - (a.online ? 1 : 0));
 
       window._maccaScanList = candidates;
       box.innerHTML = candidates.map((c, idx) => {
@@ -675,14 +708,37 @@ window.MACCA_MODELS.AUTO_DKH_S3 = {
   selectScannedDevice(idx) {
     const c = (window._maccaScanList || [])[idx];
     if (!c) return;
-    if (!confirm(`Ghép nối Master với "${c.name}" (${c.id})?\n\n• Máy KH sẽ tự gửi kết quả đo sang thiết bị này.\n• Bơm 4 sẽ tự động tách thành kênh Bơm Dose điều khiển riêng.`)) return;
+    const isDoser = /DOSE/i.test(c.model || '');
+    let ch = 3;
+    if (isDoser) {
+      const maxCh = /2CH/i.test(c.model || '') ? 2 : 4;
+      const ans = prompt(`Ghép nối Cơ chế 2 với "${c.name}" (${c.id}).\nNhập số thứ tự Đầu Bơm sẽ nhận lệnh châm KH từ máy Master (1 - ${maxCh}):`, maxCh >= 3 ? '3' : '1');
+      if (ans === null) return;
+      ch = parseInt(ans);
+      if (isNaN(ch) || ch < 1 || ch > maxCh) return alert(`Vui lòng nhập số kênh từ 1 đến ${maxCh}!`);
+    } else {
+      if (!confirm(`Ghép nối Master với "${c.name}" (${c.id})?\n\n• Máy KH sẽ tự gửi kết quả đo sang thiết bị này.\n• Bơm 4 sẽ tự động tách thành kênh Bơm Dose điều khiển riêng.`)) return;
+    }
     this.cmd({
       action: 'EXT_LINK',
       dev_id: c.id,
       dev_name: c.name,
       dev_model: c.model,
-      dev_ip: c.ip || ''
-    }, `🔗 Đã ghép nối Master → ${c.name}! Bơm 4 đã tách thành Bơm Dose riêng.`);
+      dev_ip: c.ip || '',
+      ch
+    }, isDoser ? `🔗 Đã ghép Master KH → Kênh ${ch} của ${c.name}!` : `🔗 Đã ghép nối Master → ${c.name}!`);
+  },
+
+  saveExtChannel() {
+    const ch = parseInt(document.getElementById('ext_kh_ch_sel')?.value || '3');
+    this.cmd({ action: 'SET_EXT_CH', ch }, `🎯 Đã chuyển quyền điều khiển KH sang Kênh ${ch} của Bơm Dose!`);
+  },
+
+  testRemoteDose() {
+    const ml = parseFloat(document.getElementById('ext_test_ml')?.value || '1.0');
+    if (isNaN(ml) || ml < 0.1 || ml > 100) return alert('Nhập lượng test từ 0.1 đến 100 ml!');
+    const ch = parseInt(document.getElementById('ext_kh_ch_sel')?.value || '3');
+    this.cmd({ action: 'EXT_TEST_DOSE', ml }, `💧 Đã gửi lệnh châm thử ${ml.toFixed(1)} ml sang Kênh ${ch}!`);
   },
 
   linkManualExternal() {

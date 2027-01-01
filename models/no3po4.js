@@ -56,6 +56,16 @@ window.MACCA_MODELS.AUTO_NO3_PO4 = {
           </div>
         </div>
 
+        <!-- BANNER CHE DO MASTER N-P -> BOM DOSE -->
+        <div id="np_master_banner" class="hidden" style="background:rgba(16,185,129,0.12); border:1.5px solid #10b981; border-radius:9px; padding:9px 10px; margin-bottom:10px; text-align:left; font-size:11px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <b style="color:#34d399;">🔗 MASTER N-P &rarr; <span id="np_mb_name">Bơm Dose</span></b>
+            <button class="btn-ctrl btn-on" style="padding:3px 7px; font-size:10px;" onclick="MACCA_MODELS.AUTO_NO3_PO4.openExtTab()">Mở Ngoại Vi</button>
+          </div>
+          <div style="color:#cbd5e1; margin-top:4px;" id="np_mb_chs">---</div>
+          <div style="color:#94a3b8; margin-top:2px;">Gửi lệnh gần nhất: <b id="np_mb_st" style="color:#38bdf8;">---</b></div>
+        </div>
+
         <div style="display:flex; gap:6px;">
           <button class="btn btn-orange" style="margin:0; flex:1; padding:10px;" onclick="MACCA_MODELS.AUTO_NO3_PO4.cmd({action:'TEST_NO3'}, '🧪 Đã kích hoạt đo NO3!')">🧪 Test NO3</button>
           <button class="btn btn-primary" style="margin:0; flex:1; padding:10px;" onclick="MACCA_MODELS.AUTO_NO3_PO4.cmd({action:'TEST_PO4'}, '🔬 Đã kích hoạt đo PO4!')">🔬 Test PO4</button>
@@ -63,9 +73,10 @@ window.MACCA_MODELS.AUTO_NO3_PO4 = {
         <button class="btn btn-green" style="margin-top:8px;" onclick="MACCA_MODELS.AUTO_NO3_PO4.cmd({action:'TEST_ALL'}, '⚡ Đã kích hoạt chạy cả NO3 & PO4!')">⚡ CHẠY ĐO TẤT CẢ (NO3 &rarr; PO4)</button>
       </div>
 
-      <!-- 5 TAB CHUC NANG -->
+      <!-- 6 TAB CHUC NANG -->
       <div class="tab-container">
         <button class="tab-btn active" onclick="MACCA_MODELS.AUTO_NO3_PO4.switchTab('np_tab_ctrl', this)">⚙️ Control</button>
+        <button id="np_btn_ext" class="tab-btn" onclick="MACCA_MODELS.AUTO_NO3_PO4.switchTab('np_tab_ext', this)">🔗 Ngoại Vi</button>
         <button class="tab-btn" onclick="MACCA_MODELS.AUTO_NO3_PO4.switchTab('np_tab_cfg', this)">🔧 Calib & Lịch</button>
         <button class="tab-btn" onclick="MACCA_MODELS.AUTO_NO3_PO4.switchTab('np_tab_fluid', this)">🧪 5 Bình</button>
         <button class="tab-btn" onclick="MACCA_MODELS.AUTO_NO3_PO4.switchTab('np_tab_his', this)">📜 Lịch Sử</button>
@@ -94,6 +105,90 @@ window.MACCA_MODELS.AUTO_NO3_PO4 = {
           <div class="row"><span>Thuốc thử PO4-B:</span><div class="flex-manual"><input type="number" id="np_s_po4_2" value="5"><button class="btn-ctrl btn-on" onclick="MACCA_MODELS.AUTO_NO3_PO4.runPump('po4_2',1,'np_s_po4_2')">BƠM</button><button class="btn-ctrl btn-rev" onclick="MACCA_MODELS.AUTO_NO3_PO4.runPump('po4_2',-1,'np_s_po4_2')">LÙI</button></div></div>
 
           <button class="btn btn-ghost" style="margin-top:10px;" onclick="if(confirm('Chạy chu trình xả tráng sạch buồng quang học?')) MACCA_MODELS.AUTO_NO3_PO4.cmd({action:'RINSE_CHAMBER'}, '💧 Đang xả tráng buồng quang học...')">💧 Xả & Tráng sạch buồng đo</button>
+        </div>
+      </div>
+
+      <!-- TAB 1B: MASTER NGOAI VI -> BOM DOSE 4/2 DAU (CO CHE 2) -->
+      <div id="np_tab_ext" class="tab-content">
+        <div class="card">
+          <div class="section-title">🔗 MASTER N-P &rarr; BƠM DOSE NGOẠI VI (CƠ CHẾ 2)</div>
+          <div style="font-size:12px; color:#94a3b8; line-height:1.45; margin-bottom:10px;">
+            Máy N-P bản không dose có thể làm <b>Master</b> điều khiển trực tiếp tối đa 2 đầu bơm trên <b>Bơm Dose 4 Đầu / 2 Đầu</b> (1 kênh riêng cho NO3, 1 kênh riêng cho PO4 — hỗ trợ cả chiều <b>Bổ sung</b> khi thiếu lẫn chiều <b>Hạ NOPOX/Lanthanum</b> khi cao).
+          </div>
+
+          <div id="np_ext_unlinked" style="background:rgba(148,163,184,0.1); border:1px dashed var(--border); border-radius:10px; padding:12px; text-align:center; margin-bottom:10px; font-size:12px; color:#cbd5e1;">
+            ⚪ Chưa liên kết thiết bị Bơm Dose ngoại vi (đang ở chế độ chỉ đo).
+          </div>
+
+          <div id="np_ext_linked" class="hidden" style="background:rgba(16,185,129,0.12); border:1.5px solid #10b981; border-radius:10px; padding:12px; margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:12px; font-weight:800; color:#34d399;">🟢 ĐÃ KẾT NỐI MASTER &rarr; BƠM DOSE</span>
+              <span id="np_ext_model" class="model-pill">AUTO_DOSE_4CH</span>
+            </div>
+            <div id="np_ext_nm" style="font-size:15px; font-weight:800; margin-top:4px;">---</div>
+            <div id="np_ext_addr" style="font-size:11px; color:#cbd5e1; font-family:monospace;">---</div>
+            <div style="font-size:11px; color:#94a3b8; margin-top:4px;">Trạng thái gửi lệnh: <b id="np_ext_pst" style="color:#38bdf8;">---</b> (<span id="np_ext_pt">--:--</span>)</div>
+            <button class="btn btn-red" style="margin-top:10px; padding:9px;" onclick="if(confirm('Ngắt liên kết Master N-P khỏi Bơm Dose?')) MACCA_MODELS.AUTO_NO3_PO4.cmd({action:'EXT_UNLINK'}, '🔌 Đã ngắt liên kết Master N-P!')">🔌 Ngắt kết nối Master</button>
+          </div>
+
+          <button class="btn btn-primary" onclick="MACCA_MODELS.AUTO_NO3_PO4.scanPeers()">🔍 Quét tìm Bơm Dose trên Cloud</button>
+          <div id="np_ext_list" style="margin-top:8px;"></div>
+
+          <details style="margin-top:10px; background:rgba(15,23,42,0.55); border:1px solid var(--border); border-radius:9px; padding:10px;">
+            <summary style="cursor:pointer; font-size:12px; font-weight:700; color:#38bdf8;">➕ Nhập thủ công (Mã MAC Cloud hoặc IP LAN)</summary>
+            <div style="margin-top:8px;">
+              <div class="form-group"><label>Tên gợi nhớ:</label><input type="text" id="np_em_nm" placeholder="Bơm Dose 4 Đầu"></div>
+              <div class="form-group"><label>Mã Cloud (MAC_...):</label><input type="text" id="np_em_id" style="text-transform:uppercase; font-family:monospace;"></div>
+              <div class="form-group"><label>IP LAN (tùy chọn):</label><input type="text" id="np_em_ip" placeholder="192.168.1.153"></div>
+              <button class="btn btn-green" onclick="MACCA_MODELS.AUTO_NO3_PO4.linkManual()">🔗 Lưu liên kết</button>
+            </div>
+          </details>
+        </div>
+
+        <!-- CAU HINH DIEU KHIEN 2 KENH BOM (NO3 & PO4) -->
+        <div id="np_mdose_panel" class="card hidden" style="border-color:#0ea5e9;">
+          <div class="section-title">🎯 CÀI ĐẶT ĐIỀU KHIỂN ĐẦU BƠM (CƠ CHẾ 2)</div>
+          <div class="form-group"><label>Tổng thể tích nước hồ (Lít):</label><input type="number" id="np_m_tank" step="10" value="200"></div>
+
+          <!-- KENH NO3 -->
+          <div style="background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.35); border-radius:10px; padding:10px; margin-bottom:10px;">
+            <div class="verify-box" style="margin:0 0 8px 0; background:none; border:none; padding:0;">
+              <b style="font-size:13px; color:#f59e0b;">🧪 Đầu bơm điều khiển NO3</b>
+              <label class="switch" style="margin:0;"><input type="checkbox" id="np_mn_en"><span class="slider"></span></label>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <div class="form-group" style="flex:1;"><label>Chọn Kênh:</label><select id="np_mn_ch"><option value="0">Tắt</option><option value="1">Kênh 1</option><option value="2">Kênh 2</option><option value="3">Kênh 3</option><option value="4">Kênh 4</option></select></div>
+              <div class="form-group" style="flex:1.5;"><label>Chiều châm:</label><select id="np_mn_md"><option value="0">Bổ sung (NO3 &lt; MT)</option><option value="1">Hạ / NOPOX (NO3 &gt; MT)</option></select></div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+              <div class="form-group"><label>ml / 1 ppm NO3 / 100L:</label><input type="number" id="np_mn_mlu" step="0.5" value="10"></div>
+              <div class="form-group"><label>Liều nền duy trì (ml):</label><input type="number" id="np_mn_base" step="0.5" value="0"></div>
+              <div class="form-group"><label>Tối đa / chu kỳ (ml):</label><input type="number" id="np_mn_max" step="0.5" value="15"></div>
+              <div class="form-group"><label>Số lần chia (1-12):</label><input type="number" id="np_mn_sp" min="1" max="12" value="4"></div>
+            </div>
+            <button class="btn btn-orange" style="margin:4px 0 0 0; padding:8px; font-size:12px;" onclick="MACCA_MODELS.AUTO_NO3_PO4.testMasterDose('NO3')">💧 Châm thử 1.0 ml sang Kênh NO3</button>
+          </div>
+
+          <!-- KENH PO4 -->
+          <div style="background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.35); border-radius:10px; padding:10px; margin-bottom:10px;">
+            <div class="verify-box" style="margin:0 0 8px 0; background:none; border:none; padding:0;">
+              <b style="font-size:13px; color:#38bdf8;">🔬 Đầu bơm điều khiển PO4</b>
+              <label class="switch" style="margin:0;"><input type="checkbox" id="np_mp_en"><span class="slider"></span></label>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <div class="form-group" style="flex:1;"><label>Chọn Kênh:</label><select id="np_mp_ch"><option value="0">Tắt</option><option value="1">Kênh 1</option><option value="2">Kênh 2</option><option value="3">Kênh 3</option><option value="4">Kênh 4</option></select></div>
+              <div class="form-group" style="flex:1.5;"><label>Chiều châm:</label><select id="np_mp_md"><option value="0">Bổ sung (PO4 &lt; MT)</option><option value="1">Hạ / Lanthanum (PO4 &gt; MT)</option></select></div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+              <div class="form-group"><label>ml / 0.01 ppm PO4 / 100L:</label><input type="number" id="np_mp_mlu" step="0.5" value="5"></div>
+              <div class="form-group"><label>Liều nền duy trì (ml):</label><input type="number" id="np_mp_base" step="0.5" value="0"></div>
+              <div class="form-group"><label>Tối đa / chu kỳ (ml):</label><input type="number" id="np_mp_max" step="0.5" value="10"></div>
+              <div class="form-group"><label>Số lần chia (1-12):</label><input type="number" id="np_mp_sp" min="1" max="12" value="4"></div>
+            </div>
+            <button class="btn btn-primary" style="margin:4px 0 0 0; padding:8px; font-size:12px;" onclick="MACCA_MODELS.AUTO_NO3_PO4.testMasterDose('PO4')">💧 Châm thử 1.0 ml sang Kênh PO4</button>
+          </div>
+
+          <button class="btn btn-green" onclick="MACCA_MODELS.AUTO_NO3_PO4.saveMasterDose()">💾 LƯU &amp; ĐỒNG BỘ MASTER N-P &rarr; BƠM DOSE</button>
         </div>
       </div>
 
@@ -138,6 +233,19 @@ window.MACCA_MODELS.AUTO_NO3_PO4 = {
             <div class="form-group"><label>Rửa buồng (ml):</label><input type="number" id="np_clean_ml" step="0.5"></div>
           </div>
           <button class="btn btn-green" onclick="MACCA_MODELS.AUTO_NO3_PO4.saveConfig()">💾 LƯU TOÀN BỘ CẤU HÌNH N-P</button>
+        </div>
+
+        <div class="card">
+          <div class="section-title">🤖 TELEGRAM THÔNG BÁO &amp; OTA (.BIN)</div>
+          <div style="font-size:11px; color:#94a3b8; margin-bottom:8px;">
+            Trạng thái: <b id="np_tg_st" style="color:#f59e0b;">Chưa cấu hình</b> — Hỗ trợ nhận kết quả NO3/PO4, cảnh báo ngưỡng và gửi file <code>.bin</code> nạp OTA qua Telegram.
+          </div>
+          <div class="form-group"><label>Telegram Bot Token:</label><input type="text" id="np_tg_token" placeholder="VD: 123456789:AAH..."></div>
+          <div class="form-group"><label>Telegram Chat ID:</label><input type="text" id="np_tg_chat" placeholder="VD: 5123456789"></div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-green" style="margin:0; flex:1;" onclick="MACCA_MODELS.AUTO_NO3_PO4.saveTelegram()">💾 Lưu Telegram</button>
+            <button class="btn btn-primary" style="margin:0; flex:1;" onclick="MACCA_MODELS.AUTO_NO3_PO4.cmd({action:'TEST_TELEGRAM'}, '📨 Đã gửi tin nhắn Test & Menu nút bấm lên Telegram!')">📨 Test &amp; Menu</button>
+          </div>
         </div>
 
         <div class="card">
@@ -268,6 +376,11 @@ window.MACCA_MODELS.AUTO_NO3_PO4 = {
     setT('np_ca_no3', (d.abs_no3 !== undefined) ? Number(d.abs_no3).toFixed(3) : '--');
     setT('np_ca_po4', (d.abs_po4 !== undefined) ? Number(d.abs_po4).toFixed(3) : '--');
     setT('np_info_rtc', d.rtc_ok ? '🟢 Hoạt động (DS3231)' : '⚪ Dùng giờ NTP');
+    const tgSt = document.getElementById('np_tg_st');
+    if (tgSt && d.tg_ok !== undefined) {
+      tgSt.innerText = d.tg_ok ? '🟢 Đã cấu hình (Sẵn sàng)' : '⚪ Chưa cấu hình';
+      tgSt.style.color = d.tg_ok ? '#34d399' : '#f59e0b';
+    }
 
     const lBox = document.getElementById('np_live_box');
     if (lBox) lBox.classList.toggle('hidden', !d.measuring);
@@ -289,6 +402,31 @@ window.MACCA_MODELS.AUTO_NO3_PO4 = {
     updTk('r_p1', d.r_p1_rem, d.r_p1_max);
     updTk('r_p2', d.r_p2_rem, d.r_p2_max);
     updTk('waste', d.waste_rem, d.waste_max);
+
+    // Cap nhat Master Ngoai Vi (Co che 2)
+    const linked = !!d.ext_linked;
+    const mb = document.getElementById('np_master_banner');
+    const eUn = document.getElementById('np_ext_unlinked');
+    const eLn = document.getElementById('np_ext_linked');
+    const mPan = document.getElementById('np_mdose_panel');
+    if (mb) mb.classList.toggle('hidden', !linked);
+    if (eUn) eUn.classList.toggle('hidden', linked);
+    if (eLn) eLn.classList.toggle('hidden', !linked);
+    if (mPan) mPan.classList.toggle('hidden', !linked);
+    if (linked) {
+      const nm = d.ext_name || d.ext_id || d.ext_ip || 'Bơm Dose';
+      setT('np_mb_name', nm);
+      const parts = [];
+      if (d.n_dose_en && d.n_ch > 0) parts.push(`NO3→K${d.n_ch} (${Number(d.n_tot_ml||0).toFixed(1)}ml${d.n_rem_sp>0 ? ', còn '+d.n_rem_sp+' lần' : ''})`);
+      if (d.p_dose_en && d.p_ch > 0) parts.push(`PO4→K${d.p_ch} (${Number(d.p_tot_ml||0).toFixed(1)}ml${d.p_rem_sp>0 ? ', còn '+d.p_rem_sp+' lần' : ''})`);
+      setT('np_mb_chs', parts.length ? parts.join(' • ') : 'Chưa bật kênh NO3/PO4 trong tab Ngoại Vi');
+      setT('np_mb_st', `${d.ext_push_st || 'Đã nối'}${d.ext_push_t ? ' (' + d.ext_push_t + ')' : ''}`);
+      setT('np_ext_model', d.ext_model || 'AUTO_DOSE_4CH');
+      setT('np_ext_nm', nm);
+      setT('np_ext_addr', [d.ext_id ? `Cloud ID: ${d.ext_id}` : '', d.ext_ip ? `LAN IP: ${d.ext_ip}` : ''].filter(Boolean).join(' • ') || '---');
+      setT('np_ext_pst', d.ext_push_st || 'Chưa gửi');
+      setT('np_ext_pt', d.ext_push_t || '--:--');
+    }
   },
 
   onConfig(d) {
@@ -311,6 +449,14 @@ window.MACCA_MODELS.AUTO_NO3_PO4 = {
     setV('np_mx_n1', d.m_r_n1); setV('np_mx_n2', d.m_r_n2);
     setV('np_mx_p1', d.m_r_p1); setV('np_mx_p2', d.m_r_p2);
     setV('np_mx_w', d.m_w);
+    setV('np_tg_token', d.tg_token || '');
+    setV('np_tg_chat', d.tg_chat || '');
+    const setC = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined) el.checked = !!v; };
+    setV('np_m_tank', d.tank_vol);
+    setC('np_mn_en', d.n_en); setV('np_mn_ch', d.n_ch); setV('np_mn_md', d.n_md);
+    setV('np_mn_mlu', d.n_mlu); setV('np_mn_base', d.n_base); setV('np_mn_max', d.n_max); setV('np_mn_sp', d.n_sp);
+    setC('np_mp_en', d.p_en); setV('np_mp_ch', d.p_ch); setV('np_mp_md', d.p_md);
+    setV('np_mp_mlu', d.p_mlu); setV('np_mp_base', d.p_base); setV('np_mp_max', d.p_max); setV('np_mp_sp', d.p_sp);
     if (this._hisData.length) this.renderHistory();
   },
 
@@ -423,5 +569,83 @@ window.MACCA_MODELS.AUTO_NO3_PO4 = {
       m_r_p1: num('np_mx_p1'), m_r_p2: num('np_mx_p2'),
       m_w: num('np_mx_w')
     }, '💾 Đã lưu dung tích 5 bình!');
+  },
+  saveTelegram() {
+    const token = document.getElementById('np_tg_token').value.trim();
+    const chatid = document.getElementById('np_tg_chat').value.trim();
+    this.cmd({ action: 'SET_TELEGRAM', token, chatid }, '🤖 Đã đồng bộ Telegram Bot Token & Chat ID xuống máy N-P!');
+  },
+  openExtTab() {
+    const btn = document.getElementById('np_btn_ext');
+    this.switchTab('np_tab_ext', btn);
+  },
+  async scanPeers() {
+    const box = document.getElementById('np_ext_list');
+    if (!box || !this._ctx || !this._ctx.db) return;
+    box.innerHTML = '<div style="font-size:12px;color:#94a3b8;text-align:center;">🔍 Đang quét Bơm Dose trong hệ sinh thái...</div>';
+    try {
+      const path = this._ctx.isAdminSupport ? 'devices' : `users/${this._ctx.uid}/devices`;
+      const snap = await this._ctx.db.ref(path).once('value');
+      const obj = snap.val() || {};
+      const ids = Object.keys(obj).filter(id => id !== this._ctx.devId);
+      if (!ids.length) { box.innerHTML = '<div style="font-size:12px;color:#94a3b8;text-align:center;">Chưa có thiết bị khác trong tài khoản.</div>'; return; }
+      const list = [];
+      for (const id of ids) {
+        const iSnap = await this._ctx.db.ref(`devices/${id}/info`).once('value').catch(() => null);
+        const info = (iSnap && iSnap.val()) || {};
+        const model = info.model || (obj[id] && obj[id].model) || 'EXTERNAL';
+        const nm = (obj[id] && obj[id].nickname) || `${model} (${id.slice(-4)})`;
+        list.push({ id, nm, model, ip: info.ip || '', online: this._ctx.isOnline ? this._ctx.isOnline(info.last_seen) : false });
+      }
+      const isDoser = (x) => /DOSE/i.test(x.model + ' ' + x.nm);
+      list.sort((a, b) => (isDoser(b) ? 1 : 0) - (isDoser(a) ? 1 : 0) || (b.online ? 1 : 0) - (a.online ? 1 : 0));
+      window._npScanList = list;
+      box.innerHTML = list.map((c, idx) => `
+        <div class="row">
+          <div>
+            <b>${c.nm}</b> ${isDoser(c) ? '<span class="model-pill" style="background:rgba(16,185,129,0.2);color:#34d399;">⭐ Bơm Dose</span>' : `<span class="model-pill">${c.model}</span>`}
+            <div style="font-size:10px;color:#94a3b8;font-family:monospace;">${c.id}${c.ip ? ' • ' + c.ip : ''} • ${c.online ? '<span style="color:#34d399;">● Online</span>' : '○ Offline'}</div>
+          </div>
+          <button class="btn-ctrl btn-on" onclick="MACCA_MODELS.AUTO_NO3_PO4.pickPeer(${idx})">🔗 Chọn</button>
+        </div>`).join('');
+    } catch (e) {
+      box.innerHTML = `<div style="color:#fca5a5;font-size:12px;">Lỗi quét: ${e.message}</div>`;
+    }
+  },
+  pickPeer(idx) {
+    const c = (window._npScanList || [])[idx];
+    if (!c) return;
+    if (!confirm(`Ghép nối Master N-P với "${c.nm}" (${c.id})?\nSau khi ghép, bạn chọn kênh bơm cho NO3 và PO4 ở khung bên dưới.`)) return;
+    this.cmd({ action: 'EXT_LINK', dev_id: c.id, dev_name: c.nm, dev_model: c.model, dev_ip: c.ip }, `🔗 Đã liên kết Master N-P → ${c.nm}!`);
+  },
+  linkManual() {
+    const nm = document.getElementById('np_em_nm').value.trim();
+    const id = document.getElementById('np_em_id').value.trim().toUpperCase();
+    const ip = document.getElementById('np_em_ip').value.trim();
+    if (!id && !ip) return alert('Nhập Mã Cloud (MAC_...) hoặc IP LAN!');
+    this.cmd({ action: 'EXT_LINK', dev_id: id, dev_name: nm || id || ip, dev_model: 'AUTO_DOSE_4CH', dev_ip: ip }, '🔗 Đã lưu liên kết Bơm Dose!');
+  },
+  saveMasterDose() {
+    const num = (id) => parseFloat(document.getElementById(id).value);
+    const n_ch = parseInt(document.getElementById('np_mn_ch').value) || 0;
+    const p_ch = parseInt(document.getElementById('np_mp_ch').value) || 0;
+    const n_en = !!document.getElementById('np_mn_en').checked;
+    const p_en = !!document.getElementById('np_mp_en').checked;
+    if (n_en && p_en && n_ch > 0 && n_ch === p_ch) return alert('Kênh NO3 và Kênh PO4 không được chọn trùng nhau!');
+    this.cmd({
+      action: 'SET_MASTER_DOSE',
+      tank_vol: num('np_m_tank') || 200,
+      n_en, n_ch, n_md: parseInt(document.getElementById('np_mn_md').value) || 0,
+      n_mlu: num('np_mn_mlu') || 0, n_base: num('np_mn_base') || 0, n_max: num('np_mn_max') || 15,
+      n_sp: parseInt(document.getElementById('np_mn_sp').value) || 4,
+      p_en, p_ch, p_md: parseInt(document.getElementById('np_mp_md').value) || 0,
+      p_mlu: num('np_mp_mlu') || 0, p_base: num('np_mp_base') || 0, p_max: num('np_mp_max') || 10,
+      p_sp: parseInt(document.getElementById('np_mp_sp').value) || 4
+    }, '💾 Đã lưu & đồng bộ quyền điều khiển Master N-P sang Bơm Dose!');
+  },
+  testMasterDose(param) {
+    const ch = parseInt(document.getElementById(param === 'PO4' ? 'np_mp_ch' : 'np_mn_ch').value) || 0;
+    if (ch < 1 || ch > 4) return alert(`Hãy chọn Kênh bơm (1-4) cho ${param} trước!`);
+    this.cmd({ action: 'EXT_TEST_DOSE', param, ch, ml: 1.0 }, `💧 Đã gửi lệnh châm thử 1.0 ml ${param} sang Kênh ${ch}!`);
   }
 };

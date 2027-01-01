@@ -107,6 +107,14 @@ function createMaccaDoserModel(channelCount) {
           </div>
         </div>
 
+        <!-- BANNER SLAVE CO CHE 2 (HIEN CAC KENH DANG DO MASTER DIEU KHIEN TRUC TIEP) -->
+        <div id="ds_cm_banner" class="hidden" style="background:rgba(16,185,129,0.12); border:1.5px solid #10b981; border-radius:10px; padding:10px 12px; margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <b style="font-size:12px; color:#34d399;">🔗 SLAVE MASTER (CƠ CHẾ 2): <span id="ds_cm_sum">---</span></b>
+          </div>
+          <div id="ds_cm_lines" style="font-size:11px; color:#cbd5e1; margin-top:5px; line-height:1.5;"></div>
+        </div>
+
         <!-- BO CUC GOM TAT CA CAC KENH TREN 1 MAN HINH (2-IN-1 HOAC 4-IN-1) -->
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
           ${cardsHtml.join('')}
@@ -234,7 +242,16 @@ function createMaccaDoserModel(channelCount) {
           </div>
 
           <div class="card">
-            <div class="section-title">📡 GHÉP NỐI ESP-NOW MASTER</div>
+            <div class="section-title">🔗 QUẢN LÝ KÊNH MASTER TRỰC TIẾP (CƠ CHẾ 2)</div>
+            <div style="font-size:11px; color:#94a3b8; margin-bottom:8px;">
+              Khi máy <b>Auto dKH S3</b> hoặc <b>Auto N-P</b> chọn điều khiển 1 đầu bơm tại đây, lịch cục bộ của kênh đó tự động tắt để chống châm kép; các kênh còn lại chạy độc lập bình thường.
+            </div>
+            <div id="ds_cm_mgr_list" style="font-size:12px;">⚪ Tất cả các kênh đang chạy độc lập.</div>
+            <button class="btn btn-red" style="margin-top:8px; padding:9px; font-size:12px;" onclick="if(confirm('Gỡ quyền điều khiển Master trên TẤT CẢ các kênh về chế độ Độc lập?')) window._maccaDose.cmd({action:'MASTER_UNBIND_CH', ch:0}, '🔌 Đã gỡ toàn bộ kênh Master về Độc lập!')">🔌 Gỡ toàn bộ Master về Độc lập</button>
+          </div>
+
+          <div class="card">
+            <div class="section-title">📡 GHÉP NỐI ESP-NOW MASTER (KHÔNG DÂY NỘI BỘ)</div>
             <div style="font-size:12px; color:#cbd5e1; margin-bottom:8px;">Trạng thái ESP-NOW: <b id="ds_pair_txt" style="color:#f59e0b;">Độc lập</b></div>
             <div style="display:flex; gap:8px;">
               <button class="btn btn-primary" style="margin:0; flex:1; padding:9px; font-size:12px;" onclick="window._maccaDose.cmd({action:'PAIR_START'}, '📡 Đang phát tín hiệu ghép Master trong 60s!')">📡 Phát ghép (60s)</button>
@@ -290,9 +307,37 @@ function createMaccaDoserModel(channelCount) {
       }
       const pPill = document.getElementById('ds_pair_pill');
       const pTxt = document.getElementById('ds_pair_txt');
-      const pairLbl = d.pairing ? '📡 Đang tìm Master...' : (d.paired ? '🔗 Slave (ESP-NOW)' : '⚡ Độc lập');
-      if (pPill) pPill.innerText = pairLbl;
-      if (pTxt) { pTxt.innerText = pairLbl; pTxt.style.color = d.paired ? '#34d399' : '#f59e0b'; }
+      const isCm = !!d.cloud_master;
+      const cmSum = d.cm_sum || '';
+      const pairLbl = isCm
+        ? `🔗 Slave (${cmSum || 'Master'})`
+        : (d.pairing ? '📡 Đang tìm Master...' : (d.paired ? '🔗 Slave (ESP-NOW)' : '⚡ Độc lập'));
+      if (pPill) {
+        pPill.innerText = pairLbl;
+        pPill.style.color = (isCm || d.paired) ? '#34d399' : '#38bdf8';
+      }
+      if (pTxt) { pTxt.innerText = d.paired ? '🔗 Đã ghép ESP-NOW' : (d.pairing ? '📡 Đang phát tìm...' : '⚡ Độc lập'); pTxt.style.color = d.paired ? '#34d399' : '#f59e0b'; }
+
+      const cmBan = document.getElementById('ds_cm_banner');
+      if (cmBan) cmBan.classList.toggle('hidden', !isCm);
+      setT('ds_cm_sum', cmSum || 'Master');
+
+      const cmLines = [];
+      const mgrRows = [];
+      for (let k = 1; k <= channelCount; k++) {
+        if (d[`ch${k}_m_bound`]) {
+          const mp = d[`ch${k}_m_param`] || 'KH';
+          const mid = d[`ch${k}_m_id`] || 'Master';
+          const mact = d[`ch${k}_m_act`] || 'Chờ lệnh châm';
+          const mtm = d[`ch${k}_m_time`] || '--:--';
+          cmLines.push(`• <b>Kênh ${k} (${mp})</b> ← <code>${mid.slice(-4)}</code>: <span style="color:#fcd34d;">${mact}</span> <span style="color:#94a3b8;">(${mtm})</span>`);
+          mgrRows.push(`<div class="row" style="margin:4px 0;"><div><b style="color:#34d399;">Kênh ${k} ← Master ${mp}</b><div style="font-size:10px;color:#94a3b8;">${mid} • ${mact}</div></div><button class="btn-ctrl btn-off" onclick="window._maccaDose.cmd({action:'MASTER_UNBIND_CH', ch:${k}}, 'Đã gỡ Master Kênh ${k}!')">Gỡ K${k}</button></div>`);
+        }
+      }
+      const lEl = document.getElementById('ds_cm_lines');
+      if (lEl) lEl.innerHTML = cmLines.join('<br>');
+      const mEl = document.getElementById('ds_cm_mgr_list');
+      if (mEl) mEl.innerHTML = mgrRows.length ? mgrRows.join('') : '<div style="color:#94a3b8;text-align:center;padding:6px;">⚪ Tất cả các kênh đang chạy độc lập.</div>';
 
       let sumTd = 0;
       for (let i = 1; i <= channelCount; i++) {
@@ -321,8 +366,13 @@ function createMaccaDoserModel(channelCount) {
           runEl.innerText = pState === 0 ? 'Sẵn sàng' : `${STATE_LBL[pState] || 'Đang chạy'} (${stepMl.toFixed(2)}ml)`;
           runEl.style.color = pState === 0 ? '#94a3b8' : '#f59e0b';
         }
+        const mBound = !!d[`ch${i}_m_bound`];
+        const mParam = d[`ch${i}_m_param`] || 'KH';
         const st = document.getElementById(`ds_st_${i}`);
-        if (st) { st.className = en ? 'badge badge-on' : 'badge badge-off'; st.innerText = en ? 'BẬT' : 'TẮT'; }
+        if (st) {
+          if (mBound) { st.className = 'badge badge-on'; st.innerText = `🔗 ${mParam}`; }
+          else { st.className = en ? 'badge badge-on' : 'badge badge-off'; st.innerText = en ? 'BẬT' : 'TẮT'; }
+        }
         const bar = document.getElementById(`ds_bar_${i}`);
         if (bar) bar.style.width = (dl > 0 ? Math.min(100, (td / dl) * 100) : 0) + '%';
 
@@ -364,6 +414,14 @@ function createMaccaDoserModel(channelCount) {
       const tgC = document.getElementById('ds_tg_chat');
       if (tgT && document.activeElement !== tgT && d.tg_token !== undefined) tgT.value = d.tg_token;
       if (tgC && document.activeElement !== tgC && d.tg_chat !== undefined) tgC.value = d.tg_chat;
+      const cmAuto = document.getElementById('ds_cm_auto_chk');
+      const cmCh = document.getElementById('ds_cm_ch_sel');
+      const cmDb = document.getElementById('ds_cm_db');
+      const cmPct = document.getElementById('ds_cm_pct');
+      if (cmAuto && document.activeElement !== cmAuto && d.cm_auto !== undefined) cmAuto.checked = !!d.cm_auto;
+      if (cmCh && document.activeElement !== cmCh && d.cm_ch !== undefined) cmCh.value = String(d.cm_ch);
+      if (cmDb && document.activeElement !== cmDb && d.cm_db !== undefined) cmDb.value = d.cm_db;
+      if (cmPct && document.activeElement !== cmPct && d.cm_pct !== undefined) cmPct.value = d.cm_pct;
 
       if (!this._configLoaded) {
         this._configLoaded = true;
@@ -464,6 +522,14 @@ function createMaccaDoserModel(channelCount) {
       const token = document.getElementById('ds_tg_token').value.trim();
       const chatid = document.getElementById('ds_tg_chat').value.trim();
       this.cmd({ action: 'SET_TELEGRAM', token, chatid }, '🤖 Đã lưu cấu hình Telegram Bot & Chat ID xuống bơm châm!');
+    },
+
+    saveCloudMaster() {
+      const ch = parseInt(document.getElementById('ds_cm_ch_sel').value) || 0;
+      const auto_adj = !!document.getElementById('ds_cm_auto_chk').checked;
+      const deadband = parseFloat(document.getElementById('ds_cm_db').value) || 0.15;
+      const adj_pct = parseFloat(document.getElementById('ds_cm_pct').value) || 5.0;
+      this.cmd({ action: 'SET_CLOUD_MASTER', ch, auto_adj, deadband, adj_pct }, '💾 Đã lưu cấu hình nhận Master KH!');
     },
 
     onHistory(data) {
