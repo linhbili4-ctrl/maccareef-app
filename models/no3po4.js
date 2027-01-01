@@ -45,7 +45,8 @@ window.MACCA_MODELS.AUTO_NO3_PO4 = {
           <span id="np_time">🕰️ --:--</span>
           <span id="np_fw_rssi">FW --- | Wi-Fi ---</span>
         </div>
-        <div id="np_status" class="badge badge-on" style="margin-bottom:8px;">Đang đồng bộ Cloud...</div>
+        <div id="np_status" class="badge badge-on" style="margin-bottom:5px;">Đang đồng bộ Cloud...</div>
+        <div id="np_smooth_badge" style="font-size:11px; color:#38bdf8; margin-bottom:8px; line-height:1.4;">🎛️ Lọc mịn: NO3 / PO4</div>
 
         <!-- HOP TIEN TRINH QUANG PHO TRUC TIEP -->
         <div id="np_live_box" class="hidden" style="background:rgba(14,165,233,0.12); border:1px solid #38bdf8; border-radius:9px; padding:9px; margin-bottom:10px; text-align:left; font-size:12px;">
@@ -225,12 +226,24 @@ window.MACCA_MODELS.AUTO_NO3_PO4 = {
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
             <div class="form-group"><label>Mục tiêu NO3 (ppm):</label><input type="number" id="np_tgt_no3" step="0.1"></div>
             <div class="form-group"><label>Mục tiêu PO4 (ppm):</label><input type="number" id="np_tgt_po4" step="0.01"></div>
-            <div class="form-group"><label>Sai số Abs NO3 (±):</label><input type="number" id="np_tol_no3" step="0.005"></div>
-            <div class="form-group"><label>Sai số Abs PO4 (±):</label><input type="number" id="np_tol_po4" step="0.005"></div>
+
             <div class="form-group"><label>Cảnh báo NO3 Min/Max:</label><div style="display:flex;gap:4px;"><input type="number" id="np_min_no3" step="0.1"><input type="number" id="np_max_no3" step="0.1"></div></div>
             <div class="form-group"><label>Cảnh báo PO4 Min/Max:</label><div style="display:flex;gap:4px;"><input type="number" id="np_min_po4" step="0.01"><input type="number" id="np_max_po4" step="0.01"></div></div>
             <div class="form-group"><label>Xả tráng ống (ml):</label><input type="number" id="np_flush_ml" step="0.5"></div>
             <div class="form-group"><label>Rửa buồng (ml):</label><input type="number" id="np_clean_ml" step="0.5"></div>
+          </div>
+          <div class="verify-box" style="flex-direction:column; align-items:stretch; background:rgba(14,165,233,0.08); border-color:rgba(56,189,248,0.35);">
+            <div style="font-size:13px; font-weight:700; color:#38bdf8; margin-bottom:2px;">🎛️ Bộ lọc làm mịn (Triệt tiêu nhiễu quang học ±Abs)</div>
+            <div style="font-size:11px; color:#94a3b8; margin-bottom:6px;">Khuyến nghị: NO3 ±0.030–0.050 Abs • PO4 ±0.008–0.015 Abs</div>
+            <div class="row" style="font-size:12px; margin:4px 0;">
+              <label style="margin:0; display:flex; align-items:center; gap:5px;"><input type="checkbox" id="np_sm_n" checked style="width:auto;"> Lọc NO3</label>
+              <div class="flex-manual"><span>% cũ:</span><input type="number" id="np_smp_n" min="0" max="99" value="90" style="width:50px;"><span>±Abs:</span><input type="number" id="np_tol_no3" step="0.001" min="0" max="0.50" value="0.040" style="width:66px;"></div>
+            </div>
+            <div class="row" style="font-size:12px; margin:4px 0;">
+              <label style="margin:0; display:flex; align-items:center; gap:5px;"><input type="checkbox" id="np_sm_p" checked style="width:auto;"> Lọc PO4</label>
+              <div class="flex-manual"><span>% cũ:</span><input type="number" id="np_smp_p" min="0" max="99" value="90" style="width:50px;"><span>±Abs:</span><input type="number" id="np_tol_po4" step="0.001" min="0" max="0.50" value="0.012" style="width:66px;"></div>
+            </div>
+            <button class="btn btn-primary" style="margin:8px 0 0 0; padding:8px; font-size:12px;" onclick="MACCA_MODELS.AUTO_NO3_PO4.saveSmoothQuick()">💾 LƯU RIÊNG BỘ LỌC LÀM MỊN</button>
           </div>
           <button class="btn btn-green" onclick="MACCA_MODELS.AUTO_NO3_PO4.saveConfig()">💾 LƯU TOÀN BỘ CẤU HÌNH N-P</button>
         </div>
@@ -376,6 +389,16 @@ window.MACCA_MODELS.AUTO_NO3_PO4 = {
     setT('np_ca_no3', (d.abs_no3 !== undefined) ? Number(d.abs_no3).toFixed(3) : '--');
     setT('np_ca_po4', (d.abs_po4 !== undefined) ? Number(d.abs_po4).toFixed(3) : '--');
     setT('np_info_rtc', d.rtc_ok ? '🟢 Hoạt động (DS3231)' : '⚪ Dùng giờ NTP');
+    const npSm = document.getElementById('np_smooth_badge');
+    if (npSm && (d.sm_en_n !== undefined || d.no3_tol !== undefined)) {
+      const nEn = (d.sm_en_n !== false), pEn = (d.sm_en_p !== false);
+      const nPct = Number(d.sm_pct_n ?? 90), pPct = Number(d.sm_pct_p ?? 90);
+      const nTol = Number(d.no3_tol ?? 0.04), pTol = Number(d.po4_tol ?? 0.012);
+      const sN = nEn ? `NO3:${nPct}/${100-nPct}(±${nTol.toFixed(3)})` : 'NO3:TẮT';
+      const sP = pEn ? `PO4:${pPct}/${100-pPct}(±${pTol.toFixed(3)})` : 'PO4:TẮT';
+      const notes = [d.sm_note_n ? `N: ${d.sm_note_n}` : '', d.sm_note_p ? `P: ${d.sm_note_p}` : ''].filter(Boolean);
+      npSm.innerHTML = `🎛️ Lọc mịn: ${sN} • ${sP}${notes.length ? '<div style="font-size:10px;color:#94a3b8;margin-top:2px;">' + notes.join(' | ') + '</div>' : ''}`;
+    }
     const tgSt = document.getElementById('np_tg_st');
     if (tgSt && d.tg_ok !== undefined) {
       tgSt.innerText = d.tg_ok ? '🟢 Đã cấu hình (Sẵn sàng)' : '⚪ Chưa cấu hình';
@@ -436,7 +459,12 @@ window.MACCA_MODELS.AUTO_NO3_PO4 = {
     const setV = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined) el.value = v; };
     setV('np_sched_no3', d.sched_no3 || ''); setV('np_sched_po4', d.sched_po4 || '');
     setV('np_tgt_no3', d.tgt_no3); setV('np_tgt_po4', d.tgt_po4);
-    setV('np_tol_no3', d.no3_tol); setV('np_tol_po4', d.po4_tol);
+    setV('np_tol_no3', d.no3_tol !== undefined ? Number(d.no3_tol).toFixed(3) : '0.040');
+    setV('np_tol_po4', d.po4_tol !== undefined ? Number(d.po4_tol).toFixed(3) : '0.012');
+    const npSmN = document.getElementById('np_sm_n'); if (npSmN && d.sm_en_n !== undefined) npSmN.checked = !!d.sm_en_n;
+    const npSmP = document.getElementById('np_sm_p'); if (npSmP && d.sm_en_p !== undefined) npSmP.checked = !!d.sm_en_p;
+    setV('np_smp_n', d.sm_pct_n !== undefined ? d.sm_pct_n : 90);
+    setV('np_smp_p', d.sm_pct_p !== undefined ? d.sm_pct_p : 90);
     setV('np_min_no3', d.alert_no3_min); setV('np_max_no3', d.alert_no3_max);
     setV('np_min_po4', d.alert_po4_min); setV('np_max_po4', d.alert_po4_max);
     setV('np_flush_ml', d.flush_ml); setV('np_clean_ml', d.clean_ml);
@@ -526,7 +554,7 @@ window.MACCA_MODELS.AUTO_NO3_PO4 = {
   },
 
   runPump(type, dir, inpId) {
-    const sec = parseFloat(document.getElementById(inpId)?.value) || 5;
+    const sec = parseFloat(String(document.getElementById(inpId)?.value || '').replace(',', '.')) || 5;
     this.cmd({ action: 'RUN_PUMP', type, dir, sec }, `Đã kích hoạt bơm ${type} (${sec}s)`);
   },
   calibReal(type) {
@@ -536,21 +564,36 @@ window.MACCA_MODELS.AUTO_NO3_PO4 = {
     this.cmd({ action: type === 'NO3' ? 'CALIB_NO3' : 'CALIB_PO4', val: v }, `🎯 Đã gửi hiệu chuẩn ${type} = ${v.toFixed(type === 'PO4' ? 2 : 1)} ppm!`);
     document.getElementById(type === 'NO3' ? 'np_real_no3' : 'np_real_po4').value = '';
   },
+  saveSmoothQuick() {
+    const num = (id, defV) => { const v = parseFloat(String(document.getElementById(id)?.value || '').replace(',', '.')); return Number.isFinite(v) ? v : defV; };
+    const pct = (id, defV) => { const v = parseInt(document.getElementById(id)?.value); return Number.isFinite(v) ? Math.max(0, Math.min(99, v)) : defV; };
+    const sm_en_n = !!document.getElementById('np_sm_n')?.checked;
+    const sm_en_p = !!document.getElementById('np_sm_p')?.checked;
+    const sm_pct_n = pct('np_smp_n', 90), sm_pct_p = pct('np_smp_p', 90);
+    const no3_tol = Math.max(0, Math.min(0.5, num('np_tol_no3', 0.04)));
+    const po4_tol = Math.max(0, Math.min(0.5, num('np_tol_po4', 0.012)));
+    this.cmd({ action: 'SET_SMOOTH', sm_en_n, sm_pct_n, no3_tol, sm_en_p, sm_pct_p, po4_tol },
+      `🎛️ Đã lưu Bộ lọc mịn (NO3 ±${no3_tol.toFixed(3)} • PO4 ±${po4_tol.toFixed(3)} Abs)!`);
+  },
   saveConfig() {
-    const num = (id) => parseFloat(document.getElementById(id).value);
+    const num = (id) => parseFloat(String(document.getElementById(id)?.value || '').replace(',', '.'));
+    const pct = (id, defV) => { const v = parseInt(document.getElementById(id)?.value); return Number.isFinite(v) ? Math.max(0, Math.min(99, v)) : defV; };
     this.cmd({
       action: 'SET_CONFIG',
       sched_no3: document.getElementById('np_sched_no3').value.trim(),
       sched_po4: document.getElementById('np_sched_po4').value.trim(),
       tgt_no3: num('np_tgt_no3'), tgt_po4: num('np_tgt_po4'),
-      no3_tol: num('np_tol_no3'), po4_tol: num('np_tol_po4'),
+      sm_en_n: !!document.getElementById('np_sm_n')?.checked, sm_pct_n: pct('np_smp_n', 90),
+      no3_tol: Number.isFinite(num('np_tol_no3')) ? num('np_tol_no3') : 0.04,
+      sm_en_p: !!document.getElementById('np_sm_p')?.checked, sm_pct_p: pct('np_smp_p', 90),
+      po4_tol: Number.isFinite(num('np_tol_po4')) ? num('np_tol_po4') : 0.012,
       alert_no3_min: num('np_min_no3'), alert_no3_max: num('np_max_no3'),
       alert_po4_min: num('np_min_po4'), alert_po4_max: num('np_max_po4'),
       flush_ml: num('np_flush_ml'), clean_ml: num('np_clean_ml')
     }, '💾 Đã đồng bộ toàn bộ cấu hình N-P xuống máy!');
   },
   saveCalib() {
-    const num = (id) => parseFloat(document.getElementById(id).value);
+    const num = (id) => parseFloat(String(document.getElementById(id)?.value || '').replace(',', '.'));
     this.cmd({
       action: 'SET_CALIB',
       s_sec: num('np_s_sec'), s_ml: num('np_s_ml'),
@@ -562,7 +605,7 @@ window.MACCA_MODELS.AUTO_NO3_PO4 = {
     }, '💾 Đã lưu hiệu chuẩn 6 bơm!');
   },
   saveVolumes() {
-    const num = (id) => parseFloat(document.getElementById(id).value);
+    const num = (id) => parseFloat(String(document.getElementById(id)?.value || '').replace(',', '.'));
     this.cmd({
       action: 'SET_VOLUMES',
       m_r_n1: num('np_mx_n1'), m_r_n2: num('np_mx_n2'),
@@ -626,7 +669,7 @@ window.MACCA_MODELS.AUTO_NO3_PO4 = {
     this.cmd({ action: 'EXT_LINK', dev_id: id, dev_name: nm || id || ip, dev_model: 'AUTO_DOSE_4CH', dev_ip: ip }, '🔗 Đã lưu liên kết Bơm Dose!');
   },
   saveMasterDose() {
-    const num = (id) => parseFloat(document.getElementById(id).value);
+    const num = (id) => parseFloat(String(document.getElementById(id)?.value || '').replace(',', '.'));
     const n_ch = parseInt(document.getElementById('np_mn_ch').value) || 0;
     const p_ch = parseInt(document.getElementById('np_mp_ch').value) || 0;
     const n_en = !!document.getElementById('np_mn_en').checked;
@@ -692,7 +735,8 @@ window.MACCA_MODELS.AUTO_NO3_PO4_DOSE = {
           <span id="npd_time">🕰️ --:--</span>
           <span id="npd_fw_rssi">FW --- | Wi-Fi ---</span>
         </div>
-        <div id="npd_status" class="badge badge-on" style="margin-bottom:8px;">Đang đồng bộ Cloud...</div>
+        <div id="npd_status" class="badge badge-on" style="margin-bottom:5px;">Đang đồng bộ Cloud...</div>
+        <div id="npd_smooth_badge" style="font-size:11px; color:#38bdf8; margin-bottom:8px; line-height:1.4;">🎛️ Lọc mịn: NO3 / PO4</div>
 
         <!-- HOP TIEN TRINH QUANG PHO TRUC TIEP -->
         <div id="npd_live_box" class="hidden" style="background:rgba(14,165,233,0.12); border:1px solid #38bdf8; border-radius:9px; padding:9px; margin-bottom:10px; text-align:left; font-size:12px;">
@@ -816,12 +860,24 @@ window.MACCA_MODELS.AUTO_NO3_PO4_DOSE = {
             <div class="form-group"><label>Max đổi PO4/lần:</label><input type="number" id="npd_mi_po4" step="0.01"></div>
             <div class="form-group"><label>Chia liều NO3 (1-10):</label><input type="number" id="npd_sp_no3_in" min="1" max="10"></div>
             <div class="form-group"><label>Chia liều PO4 (1-10):</label><input type="number" id="npd_sp_po4_in" min="1" max="10"></div>
-            <div class="form-group"><label>Sai số Abs NO3 (±):</label><input type="number" id="npd_tol_no3" step="0.005"></div>
-            <div class="form-group"><label>Sai số Abs PO4 (±):</label><input type="number" id="npd_tol_po4" step="0.005"></div>
+
             <div class="form-group"><label>Cảnh báo NO3 Min/Max:</label><div style="display:flex;gap:4px;"><input type="number" id="npd_min_no3" step="0.1"><input type="number" id="npd_max_no3" step="0.1"></div></div>
             <div class="form-group"><label>Cảnh báo PO4 Min/Max:</label><div style="display:flex;gap:4px;"><input type="number" id="npd_min_po4" step="0.01"><input type="number" id="npd_max_po4" step="0.01"></div></div>
             <div class="form-group"><label>Xả tráng ống (ml):</label><input type="number" id="npd_flush_ml" step="0.5"></div>
             <div class="form-group"><label>Rửa buồng (ml):</label><input type="number" id="npd_clean_ml" step="0.5"></div>
+          </div>
+          <div class="verify-box" style="flex-direction:column; align-items:stretch; background:rgba(14,165,233,0.08); border-color:rgba(56,189,248,0.35);">
+            <div style="font-size:13px; font-weight:700; color:#38bdf8; margin-bottom:2px;">🎛️ Bộ lọc làm mịn (Triệt tiêu nhiễu quang học ±Abs)</div>
+            <div style="font-size:11px; color:#94a3b8; margin-bottom:6px;">Khuyến nghị: NO3 ±0.030–0.050 Abs • PO4 ±0.008–0.015 Abs</div>
+            <div class="row" style="font-size:12px; margin:4px 0;">
+              <label style="margin:0; display:flex; align-items:center; gap:5px;"><input type="checkbox" id="npd_sm_n" checked style="width:auto;"> Lọc NO3</label>
+              <div class="flex-manual"><span>% cũ:</span><input type="number" id="npd_smp_n" min="0" max="99" value="85" style="width:50px;"><span>±Abs:</span><input type="number" id="npd_tol_no3" step="0.001" min="0" max="0.50" value="0.040" style="width:66px;"></div>
+            </div>
+            <div class="row" style="font-size:12px; margin:4px 0;">
+              <label style="margin:0; display:flex; align-items:center; gap:5px;"><input type="checkbox" id="npd_sm_p" checked style="width:auto;"> Lọc PO4</label>
+              <div class="flex-manual"><span>% cũ:</span><input type="number" id="npd_smp_p" min="0" max="99" value="85" style="width:50px;"><span>±Abs:</span><input type="number" id="npd_tol_po4" step="0.001" min="0" max="0.50" value="0.012" style="width:66px;"></div>
+            </div>
+            <button class="btn btn-primary" style="margin:8px 0 0 0; padding:8px; font-size:12px;" onclick="MACCA_MODELS.AUTO_NO3_PO4_DOSE.saveSmoothQuick()">💾 LƯU RIÊNG BỘ LỌC LÀM MỊN</button>
           </div>
           <button class="btn btn-green" onclick="MACCA_MODELS.AUTO_NO3_PO4_DOSE.saveConfig()">💾 LƯU TOÀN BỘ CẤU HÌNH</button>
         </div>
@@ -980,6 +1036,16 @@ window.MACCA_MODELS.AUTO_NO3_PO4_DOSE = {
     setT('npd_ca_no3', (d.abs_no3 !== undefined) ? Number(d.abs_no3).toFixed(3) : '--');
     setT('npd_ca_po4', (d.abs_po4 !== undefined) ? Number(d.abs_po4).toFixed(3) : '--');
     setT('npd_info_rtc', d.rtc_ok ? '🟢 Hoạt động (DS3231)' : '⚪ Dùng giờ NTP');
+    const npdSm = document.getElementById('npd_smooth_badge');
+    if (npdSm && (d.sm_en_n !== undefined || d.no3_tol !== undefined)) {
+      const nEn = (d.sm_en_n !== false), pEn = (d.sm_en_p !== false);
+      const nPct = Number(d.sm_pct_n ?? 85), pPct = Number(d.sm_pct_p ?? 85);
+      const nTol = Number(d.no3_tol ?? 0.04), pTol = Number(d.po4_tol ?? 0.012);
+      const sN = nEn ? `NO3:${nPct}/${100-nPct}(±${nTol.toFixed(3)})` : 'NO3:TẮT';
+      const sP = pEn ? `PO4:${pPct}/${100-pPct}(±${pTol.toFixed(3)})` : 'PO4:TẮT';
+      const notes = [d.sm_note_n ? `N: ${d.sm_note_n}` : '', d.sm_note_p ? `P: ${d.sm_note_p}` : ''].filter(Boolean);
+      npdSm.innerHTML = `🎛️ Lọc mịn: ${sN} • ${sP}${notes.length ? '<div style="font-size:10px;color:#94a3b8;margin-top:2px;">' + notes.join(' | ') + '</div>' : ''}`;
+    }
 
     const tgSt = document.getElementById('npd_tg_st');
     if (tgSt && d.tg_ok !== undefined) {
@@ -1028,7 +1094,12 @@ window.MACCA_MODELS.AUTO_NO3_PO4_DOSE = {
     setV('npd_tgt_no3', d.tgt_no3); setV('npd_tgt_po4', d.tgt_po4);
     setV('npd_mi_no3', d.m_i_no3); setV('npd_mi_po4', d.m_i_po4);
     setV('npd_sp_no3_in', d.n_splits); setV('npd_sp_po4_in', d.p_splits);
-    setV('npd_tol_no3', d.no3_tol); setV('npd_tol_po4', d.po4_tol);
+    setV('npd_tol_no3', d.no3_tol !== undefined ? Number(d.no3_tol).toFixed(3) : '0.040');
+    setV('npd_tol_po4', d.po4_tol !== undefined ? Number(d.po4_tol).toFixed(3) : '0.012');
+    const npdSmN = document.getElementById('npd_sm_n'); if (npdSmN && d.sm_en_n !== undefined) npdSmN.checked = !!d.sm_en_n;
+    const npdSmP = document.getElementById('npd_sm_p'); if (npdSmP && d.sm_en_p !== undefined) npdSmP.checked = !!d.sm_en_p;
+    setV('npd_smp_n', d.sm_pct_n !== undefined ? d.sm_pct_n : 85);
+    setV('npd_smp_p', d.sm_pct_p !== undefined ? d.sm_pct_p : 85);
     setV('npd_min_no3', d.alert_no3_min); setV('npd_max_no3', d.alert_no3_max);
     setV('npd_min_po4', d.alert_po4_min); setV('npd_max_po4', d.alert_po4_max);
     setV('npd_flush_ml', d.flush_ml); setV('npd_clean_ml', d.clean_ml);
@@ -1112,7 +1183,7 @@ window.MACCA_MODELS.AUTO_NO3_PO4_DOSE = {
   },
 
   runPump(type, dir, inpId) {
-    const sec = parseFloat(document.getElementById(inpId)?.value) || 5;
+    const sec = parseFloat(String(document.getElementById(inpId)?.value || '').replace(',', '.')) || 5;
     this.cmd({ action: 'RUN_PUMP', type, dir, sec }, `Đã kích hoạt bơm ${type} (${sec}s)`);
   },
   calibReal(type) {
@@ -1122,8 +1193,20 @@ window.MACCA_MODELS.AUTO_NO3_PO4_DOSE = {
     this.cmd({ action: type === 'NO3' ? 'CALIB_NO3' : 'CALIB_PO4', val: v }, `🎯 Đã gửi hiệu chuẩn ${type} = ${v.toFixed(type === 'PO4' ? 2 : 1)} ppm!`);
     document.getElementById(type === 'NO3' ? 'npd_real_no3' : 'npd_real_po4').value = '';
   },
+  saveSmoothQuick() {
+    const num = (id, defV) => { const v = parseFloat(String(document.getElementById(id)?.value || '').replace(',', '.')); return Number.isFinite(v) ? v : defV; };
+    const pct = (id, defV) => { const v = parseInt(document.getElementById(id)?.value); return Number.isFinite(v) ? Math.max(0, Math.min(99, v)) : defV; };
+    const sm_en_n = !!document.getElementById('npd_sm_n')?.checked;
+    const sm_en_p = !!document.getElementById('npd_sm_p')?.checked;
+    const sm_pct_n = pct('npd_smp_n', 85), sm_pct_p = pct('npd_smp_p', 85);
+    const no3_tol = Math.max(0, Math.min(0.5, num('npd_tol_no3', 0.04)));
+    const po4_tol = Math.max(0, Math.min(0.5, num('npd_tol_po4', 0.012)));
+    this.cmd({ action: 'SET_SMOOTH', sm_en_n, sm_pct_n, no3_tol, sm_en_p, sm_pct_p, po4_tol },
+      `🎛️ Đã lưu Bộ lọc mịn (NO3 ±${no3_tol.toFixed(3)} • PO4 ±${po4_tol.toFixed(3)} Abs)!`);
+  },
   saveConfig() {
-    const num = (id) => parseFloat(document.getElementById(id).value);
+    const num = (id) => parseFloat(String(document.getElementById(id)?.value || '').replace(',', '.'));
+    const pct = (id, defV) => { const v = parseInt(document.getElementById(id)?.value); return Number.isFinite(v) ? Math.max(0, Math.min(99, v)) : defV; };
     this.cmd({
       action: 'SET_CONFIG',
       auto_dose: !!document.getElementById('npd_auto_dose_chk').checked,
@@ -1134,14 +1217,17 @@ window.MACCA_MODELS.AUTO_NO3_PO4_DOSE = {
       sched_po4: document.getElementById('npd_sched_po4').value.trim(),
       tgt_no3: num('npd_tgt_no3'), m_i_no3: num('npd_mi_no3'), n_splits: parseInt(document.getElementById('npd_sp_no3_in').value) || 1,
       tgt_po4: num('npd_tgt_po4'), m_i_po4: num('npd_mi_po4'), p_splits: parseInt(document.getElementById('npd_sp_po4_in').value) || 1,
-      no3_tol: num('npd_tol_no3'), po4_tol: num('npd_tol_po4'),
+      sm_en_n: !!document.getElementById('npd_sm_n')?.checked, sm_pct_n: pct('npd_smp_n', 85),
+      no3_tol: Number.isFinite(num('npd_tol_no3')) ? num('npd_tol_no3') : 0.04,
+      sm_en_p: !!document.getElementById('npd_sm_p')?.checked, sm_pct_p: pct('npd_smp_p', 85),
+      po4_tol: Number.isFinite(num('npd_tol_po4')) ? num('npd_tol_po4') : 0.012,
       alert_no3_min: num('npd_min_no3'), alert_no3_max: num('npd_max_no3'),
       alert_po4_min: num('npd_min_po4'), alert_po4_max: num('npd_max_po4'),
       flush_ml: num('npd_flush_ml'), clean_ml: num('npd_clean_ml')
     }, '💾 Đã đồng bộ toàn bộ cấu hình N-P + Dose xuống máy!');
   },
   saveCalib() {
-    const num = (id) => parseFloat(document.getElementById(id).value);
+    const num = (id) => parseFloat(String(document.getElementById(id)?.value || '').replace(',', '.'));
     this.cmd({
       action: 'SET_CALIB',
       s_sec: num('npd_s_sec'), s_ml: num('npd_s_ml'),
@@ -1157,7 +1243,7 @@ window.MACCA_MODELS.AUTO_NO3_PO4_DOSE = {
     }, '💾 Đã lưu hiệu chuẩn 10 bơm!');
   },
   saveVolumes() {
-    const num = (id) => parseFloat(document.getElementById(id).value);
+    const num = (id) => parseFloat(String(document.getElementById(id)?.value || '').replace(',', '.'));
     this.cmd({
       action: 'SET_VOLUMES',
       m_r_n1: num('npd_mx_n1'), m_r_n2: num('npd_mx_n2'),

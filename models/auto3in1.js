@@ -48,7 +48,8 @@ window.MACCA_MODELS.AUTO_3IN1_CAMGKH = {
           <span id="m3_time">🕰️ --:--</span>
           <span id="m3_fw_rssi">FW --- | Wi-Fi ---</span>
         </div>
-        <div id="m3_status" class="badge badge-on" style="margin-bottom:8px;">Đang đồng bộ Cloud...</div>
+        <div id="m3_status" class="badge badge-on" style="margin-bottom:5px;">Đang đồng bộ Cloud...</div>
+        <div id="m3_smooth_badge" style="font-size:11px; color:#38bdf8; margin-bottom:8px; line-height:1.4;">🎛️ Lọc mịn: KH / Ca / Mg</div>
 
         <!-- TIEN TRINH CHUAN DO TRUC TIEP (HIEN KHI DANG DO) -->
         <div id="m3_live_box" class="hidden" style="background:rgba(14,165,233,0.12); border:1px solid #38bdf8; border-radius:9px; padding:9px; margin-bottom:10px; text-align:left; font-size:12px;">
@@ -213,18 +214,22 @@ window.MACCA_MODELS.AUTO_3IN1_CAMGKH = {
             <div class="form-group"><label>Tăng Max Mg:</label><input type="number" id="m3_inc_mg" step="10"></div>
           </div>
 
-          <div class="section-title">🎛️ LÀM MỊN THÔNG MINH & SAI SỐ CƠ HỌC (±ml)</div>
-          <div class="row" style="font-size:12px;">
-            <label style="margin:0; display:flex; align-items:center; gap:5px;"><input type="checkbox" id="m3_sm_kh" style="width:auto;"> Lọc KH</label>
-            <div class="flex-manual"><span>% cũ:</span><input type="number" id="m3_smp_kh" style="width:48px;"><span>±ml:</span><input type="number" id="m3_err_kh" step="0.01" style="width:54px;"></div>
-          </div>
-          <div class="row" style="font-size:12px;">
-            <label style="margin:0; display:flex; align-items:center; gap:5px;"><input type="checkbox" id="m3_sm_ca" style="width:auto;"> Lọc Ca</label>
-            <div class="flex-manual"><span>% cũ:</span><input type="number" id="m3_smp_ca" style="width:48px;"><span>±ml:</span><input type="number" id="m3_err_ca" step="0.01" style="width:54px;"></div>
-          </div>
-          <div class="row" style="font-size:12px;">
-            <label style="margin:0; display:flex; align-items:center; gap:5px;"><input type="checkbox" id="m3_sm_mg" style="width:auto;"> Lọc Mg</label>
-            <div class="flex-manual"><span>% cũ:</span><input type="number" id="m3_smp_mg" style="width:48px;"><span>±ml:</span><input type="number" id="m3_err_mg" step="0.01" style="width:54px;"></div>
+          <div class="verify-box" style="flex-direction:column; align-items:stretch; background:rgba(14,165,233,0.08); border-color:rgba(56,189,248,0.35);">
+            <div style="font-size:13px; font-weight:700; color:#38bdf8; margin-bottom:2px;">🎛️ Bộ lọc làm mịn (Triệt tiêu sai số cơ học ±ml)</div>
+            <div style="font-size:11px; color:#94a3b8; margin-bottom:6px;">Lọc đồng bộ trực tiếp trên ml thuốc thử — không bị trượt mốc</div>
+            <div class="row" style="font-size:12px; margin:4px 0;">
+              <label style="margin:0; display:flex; align-items:center; gap:5px;"><input type="checkbox" id="m3_sm_kh" style="width:auto;"> Lọc KH</label>
+              <div class="flex-manual"><span>% cũ:</span><input type="number" id="m3_smp_kh" min="0" max="99" style="width:52px;"><span>±ml:</span><input type="number" id="m3_err_kh" step="0.01" min="0" max="0.50" style="width:60px;"></div>
+            </div>
+            <div class="row" style="font-size:12px; margin:4px 0;">
+              <label style="margin:0; display:flex; align-items:center; gap:5px;"><input type="checkbox" id="m3_sm_ca" style="width:auto;"> Lọc Ca</label>
+              <div class="flex-manual"><span>% cũ:</span><input type="number" id="m3_smp_ca" min="0" max="99" style="width:52px;"><span>±ml:</span><input type="number" id="m3_err_ca" step="0.01" min="0" max="0.50" style="width:60px;"></div>
+            </div>
+            <div class="row" style="font-size:12px; margin:4px 0;">
+              <label style="margin:0; display:flex; align-items:center; gap:5px;"><input type="checkbox" id="m3_sm_mg" style="width:auto;"> Lọc Mg</label>
+              <div class="flex-manual"><span>% cũ:</span><input type="number" id="m3_smp_mg" min="0" max="99" style="width:52px;"><span>±ml:</span><input type="number" id="m3_err_mg" step="0.01" min="0" max="0.50" style="width:60px;"></div>
+            </div>
+            <button class="btn btn-primary" style="margin:8px 0 0 0; padding:8px; font-size:12px;" onclick="MACCA_MODELS.AUTO_3IN1_CAMGKH.saveSmoothQuick()">💾 LƯU RIÊNG BỘ LỌC LÀM MỊN</button>
           </div>
 
           <div class="section-title">🚨 NGƯỠNG CẢNH BÁO MIN / MAX</div>
@@ -393,6 +398,21 @@ window.MACCA_MODELS.AUTO_3IN1_CAMGKH = {
     if (adChk && document.activeElement !== adChk && d.auto_dose !== undefined) adChk.checked = !!d.auto_dose;
     const vfChk = document.getElementById('m3_verify_chk');
     if (vfChk && document.activeElement !== vfChk && d.verify_en !== undefined) vfChk.checked = !!d.verify_en;
+    const smBadge = document.getElementById('m3_smooth_badge');
+    if (smBadge && d.sm_en_kh !== undefined) {
+      const fmtSm = (lbl, en, pct, err) => en ? `${lbl}:${pct}/${100-pct}(±${Number(err||0.04).toFixed(2)})` : `${lbl}:TẮT`;
+      const parts = [
+        fmtSm('KH', !!d.sm_en_kh, Number(d.sm_pct_kh ?? 95), d.err_kh),
+        fmtSm('Ca', !!d.sm_en_ca, Number(d.sm_pct_ca ?? 95), d.err_ca),
+        fmtSm('Mg', !!d.sm_en_mg, Number(d.sm_pct_mg ?? 95), d.err_mg)
+      ];
+      const notes = [
+        d.sm_note_kh ? `KH: ${d.sm_note_kh}` : '',
+        d.sm_note_ca ? `Ca: ${d.sm_note_ca}` : '',
+        d.sm_note_mg ? `Mg: ${d.sm_note_mg}` : ''
+      ].filter(Boolean);
+      smBadge.innerHTML = `🎛️ Lọc mịn: ${parts.join(' • ')}${notes.length ? '<div style="font-size:10px;color:#94a3b8;margin-top:2px;">' + notes.join(' | ') + '</div>' : ''}`;
+    }
 
     // Live titration box
     const lBox = document.getElementById('m3_live_box');
@@ -532,15 +552,15 @@ window.MACCA_MODELS.AUTO_3IN1_CAMGKH = {
 
   // --- ACTIONS ---
   runSample(dir) {
-    const sec = parseFloat(document.getElementById('m3_s_samp').value) || 5;
+    const sec = parseFloat(String(document.getElementById('m3_s_samp')?.value || '').replace(',', '.')) || 5;
     this.cmd({ action: 'RUN_SAMPLE', dir, sec }, `Bơm Mẫu (${dir>0?'Hút':'Xả'} ${sec}s)`);
   },
   runDc(type, inpId) {
-    const sec = parseFloat(document.getElementById(inpId).value) || 5;
+    const sec = parseFloat(String(document.getElementById(inpId)?.value || '').replace(',', '.')) || 5;
     this.cmd({ action: 'RUN_DC', type, sec }, `Chạy bơm ${type} (${sec}s)`);
   },
   runReag(type, dir, inpId) {
-    const sec = parseFloat(document.getElementById(inpId).value) || 5;
+    const sec = parseFloat(String(document.getElementById(inpId)?.value || '').replace(',', '.')) || 5;
     this.cmd({ action: 'RUN_REAGENT', type, dir, sec }, `TH ${type.toUpperCase()} (${dir>0?'Bơm':'Lùi'} ${sec}s)`);
   },
   calib(param) {
@@ -558,8 +578,20 @@ window.MACCA_MODELS.AUTO_3IN1_CAMGKH = {
       sched_mg: document.getElementById('m3_sc_mg').value.trim()
     }, '💾 Đã lưu lịch đo KH / Ca / Mg!');
   },
+  saveSmoothQuick() {
+    const num = (id, defV) => { const v = parseFloat(String(document.getElementById(id)?.value || '').replace(',', '.')); return Number.isFinite(v) ? v : defV; };
+    const pct = (id, defV) => { const v = parseInt(document.getElementById(id)?.value); return Number.isFinite(v) ? Math.max(0, Math.min(99, v)) : defV; };
+    const chk = (id) => !!document.getElementById(id)?.checked;
+    this.cmd({
+      action: 'SET_SMOOTH',
+      sm_en_kh: chk('m3_sm_kh'), sm_pct_kh: pct('m3_smp_kh', 95), err_kh: Math.max(0, Math.min(0.5, num('m3_err_kh', 0.04))),
+      sm_en_ca: chk('m3_sm_ca'), sm_pct_ca: pct('m3_smp_ca', 95), err_ca: Math.max(0, Math.min(0.5, num('m3_err_ca', 0.04))),
+      sm_en_mg: chk('m3_sm_mg'), sm_pct_mg: pct('m3_smp_mg', 95), err_mg: Math.max(0, Math.min(0.5, num('m3_err_mg', 0.04)))
+    }, '🎛️ Đã lưu Bộ lọc làm mịn cho cả KH / Ca / Mg!');
+  },
   saveAllConfig() {
-    const num = (id) => parseFloat(document.getElementById(id).value);
+    const num = (id) => parseFloat(String(document.getElementById(id)?.value || '').replace(',', '.'));
+    const pct = (id, defV) => { const v = parseInt(document.getElementById(id)?.value); return Number.isFinite(v) ? Math.max(0, Math.min(99, v)) : defV; };
     const chk = (id) => !!document.getElementById(id).checked;
     this.cmd({
       action: 'SET_CONFIG',
@@ -574,9 +606,9 @@ window.MACCA_MODELS.AUTO_3IN1_CAMGKH = {
       splits_ca: parseInt(document.getElementById('m3_sp_ca').value) || 4,
       splits_mg: parseInt(document.getElementById('m3_sp_mg').value) || 4,
       max_inc_kh: num('m3_inc_kh'), max_inc_ca: num('m3_inc_ca'), max_inc_mg: num('m3_inc_mg'),
-      sm_en_kh: chk('m3_sm_kh'), sm_pct_kh: parseInt(document.getElementById('m3_smp_kh').value) || 95, err_kh: num('m3_err_kh'),
-      sm_en_ca: chk('m3_sm_ca'), sm_pct_ca: parseInt(document.getElementById('m3_smp_ca').value) || 95, err_ca: num('m3_err_ca'),
-      sm_en_mg: chk('m3_sm_mg'), sm_pct_mg: parseInt(document.getElementById('m3_smp_mg').value) || 95, err_mg: num('m3_err_mg'),
+      sm_en_kh: chk('m3_sm_kh'), sm_pct_kh: pct('m3_smp_kh', 95), err_kh: Number.isFinite(num('m3_err_kh')) ? num('m3_err_kh') : 0.04,
+      sm_en_ca: chk('m3_sm_ca'), sm_pct_ca: pct('m3_smp_ca', 95), err_ca: Number.isFinite(num('m3_err_ca')) ? num('m3_err_ca') : 0.04,
+      sm_en_mg: chk('m3_sm_mg'), sm_pct_mg: pct('m3_smp_mg', 95), err_mg: Number.isFinite(num('m3_err_mg')) ? num('m3_err_mg') : 0.04,
       alert_min_kh: num('m3_amin_kh'), alert_max_kh: num('m3_amax_kh'),
       alert_min_ca: num('m3_amin_ca'), alert_max_ca: num('m3_amax_ca'),
       alert_min_mg: num('m3_amin_mg'), alert_max_mg: num('m3_amax_mg')
@@ -586,11 +618,11 @@ window.MACCA_MODELS.AUTO_3IN1_CAMGKH = {
     const payload = { action: 'SET_CALIB' };
     ['c_s_sec','c_s_ml','c_d_sec','c_d_ml','c_dkh_sec','c_dkh_ml','c_dca_sec','c_dca_ml','c_dmg_sec','c_dmg_ml',
      'c_r_kh_sec','c_r_kh_ml','c_r_caa_sec','c_r_caa_ml','c_r_cab_sec','c_r_cab_ml','c_r_mg_sec','c_r_mg_ml','c_r_camg_sec','c_r_camg_ml']
-     .forEach(k => { payload[k] = parseFloat(document.getElementById(k).value); });
+     .forEach(k => { payload[k] = parseFloat(String(document.getElementById(k)?.value || '').replace(',', '.')); });
     this.cmd(payload, '💾 Đã lưu hiệu chuẩn 10 bơm!');
   },
   saveVolumes() {
-    const num = (id) => parseFloat(document.getElementById(id).value);
+    const num = (id) => parseFloat(String(document.getElementById(id)?.value || '').replace(',', '.'));
     this.cmd({
       action: 'SET_VOLUMES',
       max_r_kh: num('mx_r_kh'), max_r_caa: num('mx_r_caa'), max_r_cab: num('mx_r_cab'),
